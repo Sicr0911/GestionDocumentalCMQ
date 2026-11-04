@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -27,13 +26,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cl.duoc.cmqdocs.data.model.TipoDocumento
 import cl.duoc.cmqdocs.ui.components.BarraSuperior
 import cl.duoc.cmqdocs.ui.components.BotonPrincipal
 import cl.duoc.cmqdocs.ui.components.CampoFormulario
+import cl.duoc.cmqdocs.ui.components.ImagenDocumento
 import cl.duoc.cmqdocs.ui.components.PantallaMensaje
 import cl.duoc.cmqdocs.ui.components.SelectorOpciones
 import cl.duoc.cmqdocs.ui.components.TextoErrorAnimado
@@ -119,8 +118,8 @@ fun SubirDocumentoScreen(
                     etiqueta = "Fecha de vencimiento",
                     error = state.errorFecha,
                     onValorChange = viewModel::onFechaChange,
-                    ayuda = "Formato dd/mm/aaaa",
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                    // Teclado de texto: el numérico no siempre incluye la tecla "/".
+                    ayuda = "Formato dd/mm/aaaa"
                 )
             }
 
@@ -137,6 +136,11 @@ fun SubirDocumentoScreen(
                     Text("Adjunto: ${state.nombreArchivo.orEmpty()}", modifier = Modifier.weight(1f))
                     TextButton(onClick = viewModel::quitarArchivo) { Text("Quitar") }
                 }
+            }
+            // Resultado del recurso nativo: la foto se ve dentro del formulario.
+            val ruta = state.rutaImagen
+            AnimatedVisibility(visible = ruta != null) {
+                if (ruta != null) ImagenDocumento(ruta)
             }
             TextoErrorAnimado(state.errorArchivo)
             TextoErrorAnimado(state.errorGeneral)

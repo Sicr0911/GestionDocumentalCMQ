@@ -169,6 +169,11 @@ class SubirDocumentoViewModel(
         if (ruta != rutaOriginal) documentoRepository.descartarImagen(ruta)
     }
 
+    /** Si se abandona el formulario sin guardar, no queda una foto suelta en el teléfono. */
+    override fun onCleared() {
+        if (_uiState.value.documentoGuardadoId == null) descartarCapturaNueva()
+    }
+
     fun enviar() {
         val estado = _uiState.value
         if (estado.enviando) return

@@ -5,11 +5,14 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Para saber si hay conexión y, si no, mostrar los datos guardados -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Digitalizar documentos físicos. Además se pide al usuario en tiempo de ejecución. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <!-- required=false: la app también funciona sin cámara, adjuntando archivos -->
+    <uses-feature android:name="android.hardware.camera.any" android:required="false" />
 
     <!--
         allowBackup=false: los datos de funcionarios no deben copiarse en respaldos
         automáticos del teléfono (protección de datos personales).
-        No se declara CAMERA: el escáner usa la app de cámara del sistema.
     -->
     <application
         android:name=".CMQDocsApp"
@@ -26,6 +29,17 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Entrega a la app de cámara un permiso temporal para escribir la foto -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/rutas_archivos" />
+        </provider>
     </application>
 
 </manifest>

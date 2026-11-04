@@ -29,6 +29,7 @@ import cl.duoc.cmqdocs.data.model.Documento
 import cl.duoc.cmqdocs.ui.components.BarraSuperior
 import cl.duoc.cmqdocs.ui.components.CampoFormulario
 import cl.duoc.cmqdocs.ui.components.EstadoChip
+import cl.duoc.cmqdocs.ui.components.ImagenDocumento
 import cl.duoc.cmqdocs.ui.components.MensajeAnimado
 import cl.duoc.cmqdocs.ui.components.PantallaCarga
 import cl.duoc.cmqdocs.ui.components.PantallaMensaje
@@ -184,6 +185,7 @@ private fun DatosDocumento(documento: Documento) {
                 )
             }
             documento.observacion?.let { Text("Observación: $it") }
+            documento.rutaImagen?.let { ImagenDocumento(it) }
         }
     }
 }
