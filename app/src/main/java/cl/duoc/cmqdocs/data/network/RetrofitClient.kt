@@ -1,0 +1,45 @@
+package cl.duoc.cmqdocs.data.network
+
+import android.content.Context
+import cl.duoc.cmqdocs.BuildConfig
+import okhttp3.OkHttpClient
+import okhttp3.logging.HttpLoggingInterceptor
+import retrofit2.Retrofit
+import retrofit2.converter.gson.GsonConverterFactory
+import java.util.concurrent.TimeUnit
+
+/** Configura la conexión HTTP. Solo el Repository usa [apiService]. */
+object RetrofitClient {
+
+    // BASIC registra método, URL y código, pero no cuerpos ni headers:
+    // así los datos personales y el token no quedan en Logcat.
+    private val logging = HttpLoggingInterceptor().apply {
+        level = if (BuildConfig.DEBUG) {
+            HttpLoggingInterceptor.Level.BASIC
+        } else {
+            HttpLoggingInterceptor.Level.NONE
+        }
+    }
+
+    private val okHttpClient = OkHttpClient.Builder()
+        .addInterceptor(logging)
+        .connectTimeout(15, TimeUnit.SECONDS)
+        .readTimeout(30, TimeUnit.SECONDS)
+        .build()
+
+    private val retrofit: Retrofit by lazy {
+        Retrofit.Builder()
+            .baseUrl(BuildConfig.API_BASE_URL)
+            .client(okHttpClient)
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
+    }
+
+    /** Mientras no exista backend, USE_FAKE_API = true (app/build.gradle.kts) usa datos ficticios. */
+    fun crear(context: Context): ApiService =
+        if (BuildConfig.USE_FAKE_API) {
+            FakeApiService(context.applicationContext)
+        } else {
+            retrofit.create(ApiService::class.java)
+        }
+}
