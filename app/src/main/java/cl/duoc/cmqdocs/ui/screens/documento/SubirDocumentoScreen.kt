@@ -1,0 +1,171 @@
+package cl.duoc.cmqdocs.ui.screens.documento
+
+import android.content.Context
+import android.net.Uri
+import android.provider.OpenableColumns
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import cl.duoc.cmqdocs.data.model.TipoDocumento
+import cl.duoc.cmqdocs.ui.components.BarraSuperior
+import cl.duoc.cmqdocs.ui.components.BotonPrincipal
+import cl.duoc.cmqdocs.ui.components.CampoFormulario
+import cl.duoc.cmqdocs.ui.components.PantallaMensaje
+import cl.duoc.cmqdocs.ui.components.SelectorOpciones
+import cl.duoc.cmqdocs.viewmodel.SubirDocumentoViewModel
+
+/**
+ * Formulario de carga. El ViewModel lo entrega Navigation.kt porque se comparte con ScannerScreen.
+ */
+@Composable
+fun SubirDocumentoScreen(
+    viewModel: SubirDocumentoViewModel,
+    funcionarioIdInicial: Int,
+    onEscanear: () -> Unit,
+    onDocumentoCreado: (Int) -> Unit,
+    onVolver: () -> Unit
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+
+    LaunchedEffect(Unit) { viewModel.iniciar(funcionarioIdInicial) }
+
+    LaunchedEffect(state.documentoCreadoId) {
+        state.documentoCreadoId?.let(onDocumentoCreado)
+    }
+
+    // Selector de archivos del sistema: no requiere permisos de almacenamiento.
+    val selectorArchivo = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri?.let { viewModel.onArchivoSeleccionado(nombreDeArchivo(context, it)) }
+    }
+
+    Scaffold(topBar = { BarraSuperior("Cargar documento", onVolver) }) { padding ->
+        if (state.sinPermiso) {
+            PantallaMensaje("Tu perfil no tiene permiso para cargar documentos.", Modifier.padding(padding))
+            return@Scaffold
+        }
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .verticalScroll(rememberScrollState())
+                .imePadding()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text("Completa los datos obligatorios", style = MaterialTheme.typography.bodyMedium)
+
+            if (state.puedeElegirFuncionario) {
+                SelectorOpciones(
+                    etiqueta = "Funcionario",
+                    seleccion = state.funcionarios.firstOrNull { it.id == state.funcionarioId },
+                    opciones = state.funcionarios,
+                    textoDe = { it.nombre },
+                    onSeleccionar = { viewModel.onFuncionarioChange(it.id) },
+                    error = state.errorFuncionario
+                )
+            } else {
+                Text("Se cargará en tu expediente.", style = MaterialTheme.typography.titleSmall)
+            }
+
+            CampoFormulario(
+                valor = state.titulo,
+                etiqueta = "Título del documento",
+                error = state.errorTitulo,
+                onValorChange = viewModel::onTituloChange,
+                ayuda = "Ejemplo: Certificado curso IAAS 2026"
+            )
+
+            SelectorOpciones(
+                etiqueta = "Tipo",
+                seleccion = state.tipo,
+                opciones = TipoDocumento.entries,
+                textoDe = { it.etiqueta },
+                onSeleccionar = viewModel::onTipoChange,
+                error = state.errorTipo
+            )
+
+            // La fecha solo se pide cuando el tipo de documento vence (interacción dinámica).
+            if (state.requiereVencimiento) {
+                CampoFormulario(
+                    valor = state.fechaVencimiento,
+                    etiqueta = "Fecha de vencimiento",
+                    error = state.errorFecha,
+                    onValorChange = viewModel::onFechaChange,
+                    ayuda = "Formato dd/mm/aaaa",
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                )
+            }
+
+            Text("Archivo", style = MaterialTheme.typography.titleSmall)
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+                OutlinedButton(
+                    onClick = { selectorArchivo.launch(arrayOf("application/pdf", "image/jpeg", "image/png")) },
+                    modifier = Modifier.weight(1f)
+                ) { Text("Elegir archivo") }
+                OutlinedButton(onClick = onEscanear, modifier = Modifier.weight(1f)) { Text("Usar cámara") }
+            }
+            val archivo = state.nombreArchivo
+            if (archivo != null) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Adjunto: $archivo", modifier = Modifier.weight(1f))
+                    TextButton(onClick = viewModel::quitarArchivo) { Text("Quitar") }
+                }
+            }
+            state.errorArchivo?.let {
+                Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            }
+
+            state.errorGeneral?.let {
+                Text(it, color = MaterialTheme.colorScheme.error)
+            }
+
+            BotonPrincipal(
+                texto = "Guardar documento",
+                onClick = viewModel::enviar,
+                habilitado = state.formularioCompleto,
+                cargando = state.enviando
+            )
+            if (!state.formularioCompleto) {
+                Text(
+                    "Para guardar: elige funcionario, título, tipo y archivo.",
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+        }
+    }
+}
+
+/** Obtiene el nombre visible del archivo elegido (por ejemplo "certificado.pdf"). */
+private fun nombreDeArchivo(context: Context, uri: Uri): String {
+    context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+        if (cursor.moveToFirst()) {
+            val indice = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+            if (indice >= 0) return cursor.getString(indice)
+        }
+    }
+    return uri.lastPathSegment ?: "archivo"
+}
