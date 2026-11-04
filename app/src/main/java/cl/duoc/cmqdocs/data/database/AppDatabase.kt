@@ -38,8 +38,21 @@ abstract class AppDatabase : RoomDatabase() {
                     // MVP con datos ficticios: si cambia la versión, la base se reconstruye.
                     .fallbackToDestructiveMigration()
                     .addCallback(object : Callback() {
+                        private var reconstruida = false
+
                         override fun onCreate(db: SupportSQLiteDatabase) = DatosIniciales.insertar(db)
-                        override fun onDestructiveMigration(db: SupportSQLiteDatabase) = DatosIniciales.insertar(db)
+
+                        // Room llama esto ANTES de recrear las tablas: la carga debe esperar a onOpen.
+                        override fun onDestructiveMigration(db: SupportSQLiteDatabase) {
+                            reconstruida = true
+                        }
+
+                        override fun onOpen(db: SupportSQLiteDatabase) {
+                            if (reconstruida) {
+                                reconstruida = false
+                                DatosIniciales.insertar(db)
+                            }
+                        }
                     })
                     .build()
                     .also { instancia = it }

@@ -162,8 +162,8 @@ fun AppNavigation(
             val entradaFormulario = remember(entry) { navController.getBackStackEntry<SubirDocumento>() }
             val subirViewModel: SubirDocumentoViewModel = viewModel(entradaFormulario)
             ScannerScreen(
-                onUsarCaptura = { nombre ->
-                    subirViewModel.onArchivoSeleccionado(nombre)
+                onUsarCaptura = { nombre, ruta ->
+                    subirViewModel.onCapturaLista(nombre, ruta)
                     navController.popBackStack()
                 },
                 onVolver = { navController.popBackStack() }

@@ -43,6 +43,8 @@ class ValidacionesTest {
         assertEquals("No se pueden cargar documentos ya vencidos", Validaciones.fechaVencimiento("02/11/2026", true, hoy))
     @Test fun fechaHoyEsValida() = assertNull(Validaciones.fechaVencimiento("03/11/2026", true, hoy))
 
+    @Test fun fechaIsoSeMuestraEnFormatoDelFormulario() = assertEquals("31/12/2027", Validaciones.formatearFecha("2027-12-31"))
+
     // ---------- Motivo de rechazo ----------
     @Test fun motivoVacioEsObligatorio() = assertNotNull(Validaciones.motivoRechazo(""))
     @Test fun motivoCortoEsInsuficiente() = assertNotNull(Validaciones.motivoRechazo("falta"))
