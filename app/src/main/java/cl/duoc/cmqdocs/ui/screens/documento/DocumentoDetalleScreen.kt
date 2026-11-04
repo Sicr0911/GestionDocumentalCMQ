@@ -28,8 +28,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import cl.duoc.cmqdocs.data.model.Documento
-import cl.duoc.cmqdocs.data.model.EstadoDocumento
-import cl.duoc.cmqdocs.ui.components.AvisoSinConexion
 import cl.duoc.cmqdocs.ui.components.BarraSuperior
 import cl.duoc.cmqdocs.ui.components.CampoFormulario
 import cl.duoc.cmqdocs.ui.components.EstadoChip
@@ -40,13 +38,19 @@ import cl.duoc.cmqdocs.viewmodel.DocumentoViewModel
 @Composable
 fun DocumentoDetalleScreen(
     documentoId: Int,
+    recienCreado: Boolean,
+    onEditar: (Int) -> Unit,
     onVolver: () -> Unit,
     viewModel: DocumentoViewModel = viewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 
-    LaunchedEffect(documentoId) { viewModel.cargar(documentoId) }
+    LaunchedEffect(documentoId) { viewModel.cargar(documentoId, recienCreado) }
+
+    LaunchedEffect(state.eliminado) {
+        if (state.eliminado) onVolver()
+    }
 
     LaunchedEffect(state.mensaje) {
         state.mensaje?.let {
@@ -73,16 +77,9 @@ fun DocumentoDetalleScreen(
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                if (state.desdeCache) AvisoSinConexion()
                 DatosDocumento(documento)
-                if (state.desdeCache && state.puedeValidar && documento.estado == EstadoDocumento.PENDIENTE) {
-                    Text(
-                        "Para aprobar o rechazar necesitas conexión: la validación queda registrada en el servidor.",
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                }
 
-                if (state.mostrarAcciones) {
+                if (state.mostrarValidacion) {
                     Text("Validación", style = MaterialTheme.typography.titleMedium)
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
                         OutlinedButton(
@@ -95,6 +92,23 @@ fun DocumentoDetalleScreen(
                             enabled = !state.procesando,
                             modifier = Modifier.weight(1f)
                         ) { Text("Aprobar") }
+                    }
+                }
+
+                if (state.puedeGestionar) {
+                    Text("Gestión", style = MaterialTheme.typography.titleMedium)
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+                        OutlinedButton(
+                            onClick = viewModel::pedirEliminar,
+                            enabled = !state.procesando,
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                            modifier = Modifier.weight(1f)
+                        ) { Text("Eliminar") }
+                        OutlinedButton(
+                            onClick = { onEditar(documento.id) },
+                            enabled = !state.procesando,
+                            modifier = Modifier.weight(1f)
+                        ) { Text("Editar") }
                     }
                 }
             }
@@ -124,6 +138,23 @@ fun DocumentoDetalleScreen(
             },
             dismissButton = {
                 TextButton(onClick = viewModel::cerrarRechazo) { Text("Cancelar") }
+            }
+        )
+    }
+
+    if (state.confirmandoEliminar) {
+        AlertDialog(
+            onDismissRequest = viewModel::cancelarEliminar,
+            title = { Text("¿Eliminar documento?") },
+            text = { Text("Se borrará del expediente. La eliminación queda registrada en la auditoría.") },
+            confirmButton = {
+                TextButton(
+                    onClick = viewModel::confirmarEliminar,
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                ) { Text("Eliminar") }
+            },
+            dismissButton = {
+                TextButton(onClick = viewModel::cancelarEliminar) { Text("Cancelar") }
             }
         )
     }

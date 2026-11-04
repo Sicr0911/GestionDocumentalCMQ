@@ -7,6 +7,7 @@ import cl.duoc.cmqdocs.data.model.EstadoDocumento
 import cl.duoc.cmqdocs.data.repository.AuthRepository
 import cl.duoc.cmqdocs.data.repository.DocumentoRepository
 import cl.duoc.cmqdocs.data.repository.RepositoryProvider
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -18,22 +19,22 @@ data class DocumentoUiState(
     val documento: Documento? = null,
     val error: String? = null,
     val puedeValidar: Boolean = false,
+    val puedeGestionar: Boolean = false,
     val mostrandoRechazo: Boolean = false,
     val motivoRechazo: String = "",
     val errorMotivo: String? = null,
+    val confirmandoEliminar: Boolean = false,
     val procesando: Boolean = false,
-    val desdeCache: Boolean = false,
-    val mensaje: String? = null
+    val eliminado: Boolean = false,
+    val mensaje: String? = null,
+    val mensajeEsError: Boolean = false
 ) {
-    /**
-     * Solo se ofrecen los botones si el perfil valida, el documento aún está pendiente
-     * y hay conexión (una validación debe quedar registrada en el servidor).
-     */
-    val mostrarAcciones: Boolean
-        get() = puedeValidar && documento?.estado == EstadoDocumento.PENDIENTE && !desdeCache
+    /** Solo se ofrecen los botones si el perfil valida y el documento aún está pendiente. */
+    val mostrarValidacion: Boolean
+        get() = puedeValidar && documento?.estado == EstadoDocumento.PENDIENTE
 }
 
-/** Detalle de un documento y su validación (aprobar / rechazar). */
+/** Detalle de un documento: validar (aprobar / rechazar), editar y eliminar. */
 class DocumentoViewModel(
     private val documentoRepository: DocumentoRepository = RepositoryProvider.documentoRepository,
     private val authRepository: AuthRepository = RepositoryProvider.authRepository
@@ -43,22 +44,43 @@ class DocumentoViewModel(
     val uiState: StateFlow<DocumentoUiState> = _uiState.asStateFlow()
 
     private var documentoId: Int? = null
+    private var observacion: Job? = null
 
-    fun cargar(id: Int) {
+    /** La pantalla lo llama al mostrarse; solo carga una vez por documento. */
+    fun cargar(id: Int, recienCreado: Boolean = false) {
+        if (documentoId == id) return
         documentoId = id
-        val puedeValidar = authRepository.usuarioActual?.rol?.puedeValidar == true
-        viewModelScope.launch {
-            _uiState.update { it.copy(cargando = true, error = null, puedeValidar = puedeValidar) }
-            documentoRepository.obtenerDocumento(id)
-                .onSuccess { r ->
-                    _uiState.update { it.copy(cargando = false, documento = r.datos, desdeCache = r.desdeCache) }
-                }
-                .onFailure { e -> _uiState.update { it.copy(cargando = false, error = e.message) } }
-        }
+        if (recienCreado) mostrarMensaje("Documento guardado")
+        abrir(id)
     }
 
     fun reintentar() {
-        documentoId?.let { cargar(it) }
+        documentoId?.let { abrir(it) }
+    }
+
+    private fun abrir(id: Int) {
+        val usuario = authRepository.usuarioActual
+        observacion?.cancel()
+        observacion = viewModelScope.launch {
+            _uiState.update { it.copy(cargando = true, error = null, puedeValidar = usuario?.rol?.puedeValidar == true) }
+            val apertura = documentoRepository.abrirDocumento(id)
+            if (apertura.isFailure) {
+                _uiState.update { it.copy(cargando = false, error = apertura.exceptionOrNull()?.message) }
+                return@launch
+            }
+            // Queda observando Room: al aprobar, rechazar o editar, la pantalla se actualiza sola.
+            documentoRepository.observarDocumento(id).collect { documento ->
+                if (documento != null) {
+                    _uiState.update {
+                        it.copy(
+                            cargando = false,
+                            documento = documento,
+                            puedeGestionar = usuario?.puedeGestionar(documento) == true
+                        )
+                    }
+                }
+            }
+        }
     }
 
     fun aprobar() {
@@ -67,10 +89,9 @@ class DocumentoViewModel(
         viewModelScope.launch {
             _uiState.update { it.copy(procesando = true) }
             documentoRepository.aprobar(id)
-                .onSuccess { doc ->
-                    _uiState.update { it.copy(procesando = false, documento = doc, mensaje = "Documento aprobado") }
-                }
-                .onFailure { e -> _uiState.update { it.copy(procesando = false, mensaje = e.message) } }
+                .onSuccess { mostrarMensaje("Documento aprobado") }
+                .onFailure { e -> mostrarMensaje(e.message, esError = true) }
+            _uiState.update { it.copy(procesando = false) }
         }
     }
 
@@ -98,16 +119,40 @@ class DocumentoViewModel(
         viewModelScope.launch {
             _uiState.update { it.copy(procesando = true) }
             documentoRepository.rechazar(id, estado.motivoRechazo.trim())
-                .onSuccess { doc ->
-                    _uiState.update {
-                        it.copy(procesando = false, mostrandoRechazo = false, documento = doc, mensaje = "Documento rechazado")
-                    }
+                .onSuccess {
+                    _uiState.update { it.copy(mostrandoRechazo = false) }
+                    mostrarMensaje("Documento rechazado")
                 }
-                .onFailure { e -> _uiState.update { it.copy(procesando = false, mensaje = e.message) } }
+                .onFailure { e -> mostrarMensaje(e.message, esError = true) }
+            _uiState.update { it.copy(procesando = false) }
+        }
+    }
+
+    fun pedirEliminar() {
+        _uiState.update { it.copy(confirmandoEliminar = true) }
+    }
+
+    fun cancelarEliminar() {
+        _uiState.update { it.copy(confirmandoEliminar = false) }
+    }
+
+    fun confirmarEliminar() {
+        val id = documentoId ?: return
+        if (_uiState.value.procesando) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(procesando = true, confirmandoEliminar = false) }
+            documentoRepository.eliminar(id)
+                .onSuccess { _uiState.update { it.copy(eliminado = true) } }
+                .onFailure { e -> mostrarMensaje(e.message, esError = true) }
+            _uiState.update { it.copy(procesando = false) }
         }
     }
 
     fun mensajeMostrado() {
         _uiState.update { it.copy(mensaje = null) }
+    }
+
+    private fun mostrarMensaje(texto: String?, esError: Boolean = false) {
+        _uiState.update { it.copy(mensaje = texto, mensajeEsError = esError) }
     }
 }

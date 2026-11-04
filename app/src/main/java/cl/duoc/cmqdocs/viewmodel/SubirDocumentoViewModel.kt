@@ -11,11 +11,13 @@ import cl.duoc.cmqdocs.data.repository.RepositoryProvider
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class SubirDocumentoUiState(
     val sinPermiso: Boolean = false,
+    val esEdicion: Boolean = false,
     val puedeElegirFuncionario: Boolean = false,
     val funcionarios: List<Funcionario> = emptyList(),
     val funcionarioId: Int? = null,
@@ -23,6 +25,7 @@ data class SubirDocumentoUiState(
     val tipo: TipoDocumento? = null,
     val fechaVencimiento: String = "",
     val nombreArchivo: String? = null,
+    val rutaImagen: String? = null,
     val errorFuncionario: String? = null,
     val errorTitulo: String? = null,
     val errorTipo: String? = null,
@@ -30,12 +33,9 @@ data class SubirDocumentoUiState(
     val errorArchivo: String? = null,
     val errorGeneral: String? = null,
     val enviando: Boolean = false,
-    val documentoCreadoId: Int? = null
+    val documentoGuardadoId: Int? = null
 ) {
     val requiereVencimiento: Boolean get() = tipo?.requiereVencimiento == true
-
-    val nombreFuncionario: String?
-        get() = funcionarios.firstOrNull { it.id == funcionarioId }?.nombre
 
     /** Validez mínima para habilitar el botón; la validación completa ocurre al enviar. */
     val formularioCompleto: Boolean
@@ -43,7 +43,7 @@ data class SubirDocumentoUiState(
 }
 
 /**
- * Formulario de carga de documentos. Lo comparten SubirDocumentoScreen y ScannerScreen
+ * Formulario para crear o editar un documento. Lo comparten SubirDocumentoScreen y ScannerScreen
  * (el escáner entrega la captura a este mismo ViewModel).
  */
 class SubirDocumentoViewModel(
@@ -56,29 +56,66 @@ class SubirDocumentoViewModel(
     val uiState: StateFlow<SubirDocumentoUiState> = _uiState.asStateFlow()
 
     private var iniciado = false
+    private var documentoId: Int? = null
+    private var rutaOriginal: String? = null
 
-    /** [funcionarioIdInicial] = 0 significa "sin funcionario preseleccionado". */
-    fun iniciar(funcionarioIdInicial: Int) {
+    /** Un valor 0 significa "sin funcionario preseleccionado" o "documento nuevo". */
+    fun iniciar(funcionarioIdInicial: Int, documentoIdEditar: Int) {
         if (iniciado) return
         iniciado = true
-        val usuario = authRepository.usuarioActual ?: return
+        if (documentoIdEditar > 0) {
+            cargarParaEditar(documentoIdEditar)
+        } else {
+            prepararNuevo(funcionarioIdInicial)
+        }
+    }
 
+    private fun prepararNuevo(funcionarioIdInicial: Int) {
+        val usuario = authRepository.usuarioActual ?: return
         when {
             usuario.rol.puedeCargarParaOtros -> {
                 _uiState.update {
                     it.copy(puedeElegirFuncionario = true, funcionarioId = funcionarioIdInicial.takeIf { id -> id > 0 })
                 }
                 viewModelScope.launch {
-                    funcionarioRepository.obtenerFuncionarios()
-                        .onSuccess { r -> _uiState.update { it.copy(funcionarios = r.datos.filter { f -> f.activo }) } }
-                        .onFailure { e -> _uiState.update { it.copy(errorGeneral = e.message) } }
+                    // Si no hay red se usan los funcionarios ya guardados en Room.
+                    funcionarioRepository.actualizarDesdeRed()
+                    val lista = funcionarioRepository.observarFuncionarios().first().filter { it.activo }
+                    _uiState.update {
+                        it.copy(
+                            funcionarios = lista,
+                            errorGeneral = if (lista.isEmpty()) "No hay funcionarios disponibles. Revisa tu conexión." else null
+                        )
+                    }
                 }
             }
-            usuario.rol.puedeCargar && usuario.funcionarioId != null -> {
-                // Un funcionario solo puede cargar documentos en su propio expediente.
+            // Un funcionario solo puede cargar documentos en su propio expediente.
+            usuario.rol.puedeCargar && usuario.funcionarioId != null ->
                 _uiState.update { it.copy(puedeElegirFuncionario = false, funcionarioId = usuario.funcionarioId) }
-            }
             else -> _uiState.update { it.copy(sinPermiso = true) }
+        }
+    }
+
+    private fun cargarParaEditar(id: Int) {
+        documentoId = id
+        _uiState.update { it.copy(esEdicion = true) }
+        viewModelScope.launch {
+            documentoRepository.abrirDocumento(id)
+                .onSuccess { doc ->
+                    rutaOriginal = doc.rutaImagen
+                    _uiState.update {
+                        it.copy(
+                            sinPermiso = authRepository.usuarioActual?.puedeGestionar(doc) != true,
+                            funcionarioId = doc.funcionarioId,
+                            titulo = doc.titulo,
+                            tipo = doc.tipo,
+                            fechaVencimiento = doc.fechaVencimiento?.let(Validaciones::formatearFecha).orEmpty(),
+                            nombreArchivo = doc.nombreArchivo,
+                            rutaImagen = doc.rutaImagen
+                        )
+                    }
+                }
+                .onFailure { e -> _uiState.update { it.copy(errorGeneral = e.message) } }
         }
     }
 
@@ -91,20 +128,45 @@ class SubirDocumentoViewModel(
     }
 
     fun onTipoChange(valor: TipoDocumento) {
-        _uiState.update { it.copy(tipo = valor, errorTipo = null, errorFecha = null, errorGeneral = null) }
+        _uiState.update {
+            it.copy(
+                tipo = valor,
+                // Si el nuevo tipo no vence, se limpia la fecha para no guardar un dato oculto.
+                fechaVencimiento = if (valor.requiereVencimiento) it.fechaVencimiento else "",
+                errorTipo = null,
+                errorFecha = null,
+                errorGeneral = null
+            )
+        }
     }
 
     fun onFechaChange(valor: String) {
         _uiState.update { it.copy(fechaVencimiento = valor, errorFecha = null, errorGeneral = null) }
     }
 
-    /** Lo llaman el selector de archivos y el escáner. */
+    /** Archivo elegido con el selector del sistema. */
     fun onArchivoSeleccionado(nombre: String) {
-        _uiState.update { it.copy(nombreArchivo = nombre, errorArchivo = Validaciones.archivo(nombre), errorGeneral = null) }
+        descartarCapturaNueva()
+        _uiState.update {
+            it.copy(nombreArchivo = nombre, rutaImagen = null, errorArchivo = Validaciones.archivo(nombre), errorGeneral = null)
+        }
+    }
+
+    /** Foto entregada por ScannerScreen. */
+    fun onCapturaLista(nombre: String, ruta: String) {
+        descartarCapturaNueva()
+        _uiState.update { it.copy(nombreArchivo = nombre, rutaImagen = ruta, errorArchivo = null, errorGeneral = null) }
     }
 
     fun quitarArchivo() {
-        _uiState.update { it.copy(nombreArchivo = null) }
+        descartarCapturaNueva()
+        _uiState.update { it.copy(nombreArchivo = null, rutaImagen = null) }
+    }
+
+    /** Una foto recién tomada que no se usará se borra; la del documento original se conserva. */
+    private fun descartarCapturaNueva() {
+        val ruta = _uiState.value.rutaImagen
+        if (ruta != rutaOriginal) documentoRepository.descartarImagen(ruta)
     }
 
     fun enviar() {
@@ -135,12 +197,19 @@ class SubirDocumentoViewModel(
         val funcionarioId = estado.funcionarioId ?: return
         val tipo = estado.tipo ?: return
         val archivo = estado.nombreArchivo ?: return
+        val titulo = estado.titulo.trim()
         val fechaIso = Validaciones.parsearFecha(estado.fechaVencimiento)?.toString()
+        val idEdicion = documentoId
 
         viewModelScope.launch {
             _uiState.update { it.copy(enviando = true, errorGeneral = null) }
-            documentoRepository.subirDocumento(funcionarioId, estado.titulo.trim(), tipo, archivo, fechaIso)
-                .onSuccess { doc -> _uiState.update { it.copy(enviando = false, documentoCreadoId = doc.id) } }
+            val resultado = if (idEdicion != null) {
+                documentoRepository.editarDocumento(idEdicion, titulo, tipo, archivo, fechaIso, estado.rutaImagen)
+            } else {
+                documentoRepository.crearDocumento(funcionarioId, titulo, tipo, archivo, fechaIso, estado.rutaImagen)
+            }
+            resultado
+                .onSuccess { doc -> _uiState.update { it.copy(enviando = false, documentoGuardadoId = doc.id) } }
                 .onFailure { e -> _uiState.update { it.copy(enviando = false, errorGeneral = e.message) } }
         }
     }

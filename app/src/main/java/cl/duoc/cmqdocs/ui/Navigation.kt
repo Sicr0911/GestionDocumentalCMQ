@@ -34,9 +34,10 @@ import kotlinx.serialization.Serializable
 @Serializable data object Home
 @Serializable data object Funcionarios
 @Serializable data class Expediente(val funcionarioId: Int)
-@Serializable data class DocumentoDetalle(val documentoId: Int)
-/** funcionarioId = 0 significa "sin funcionario preseleccionado". */
-@Serializable data class SubirDocumento(val funcionarioId: Int = 0)
+/** recienCreado = true muestra la confirmación de guardado al abrir el detalle. */
+@Serializable data class DocumentoDetalle(val documentoId: Int, val recienCreado: Boolean = false)
+/** Un valor 0 significa "sin funcionario preseleccionado" o "documento nuevo". */
+@Serializable data class SubirDocumento(val funcionarioId: Int = 0, val documentoId: Int = 0)
 @Serializable data object Scanner
 @Serializable data object Pendientes
 @Serializable data object Auditoria
@@ -105,7 +106,7 @@ fun AppNavigation(
             ExpedienteScreen(
                 funcionarioId = ruta.funcionarioId,
                 onVerDocumento = { id -> navController.navigate(DocumentoDetalle(id)) },
-                onCargarDocumento = { id -> navController.navigate(SubirDocumento(id)) },
+                onCargarDocumento = { id -> navController.navigate(SubirDocumento(funcionarioId = id)) },
                 onVolver = { navController.popBackStack() }
             )
         }
@@ -114,6 +115,8 @@ fun AppNavigation(
             val ruta: DocumentoDetalle = entry.toRoute()
             DocumentoDetalleScreen(
                 documentoId = ruta.documentoId,
+                recienCreado = ruta.recienCreado,
+                onEditar = { id -> navController.navigate(SubirDocumento(documentoId = id)) },
                 onVolver = { navController.popBackStack() }
             )
         }
@@ -125,10 +128,16 @@ fun AppNavigation(
             SubirDocumentoScreen(
                 viewModel = subirViewModel,
                 funcionarioIdInicial = ruta.funcionarioId,
+                documentoIdEditar = ruta.documentoId,
                 onEscanear = { navController.navigate(Scanner) },
-                onDocumentoCreado = { id ->
-                    navController.navigate(DocumentoDetalle(id)) {
-                        popUpTo<SubirDocumento> { inclusive = true }
+                onDocumentoGuardado = { id, esEdicion ->
+                    if (esEdicion) {
+                        // Vuelve al detalle, que observa Room y ya muestra los cambios.
+                        navController.popBackStack()
+                    } else {
+                        navController.navigate(DocumentoDetalle(id, recienCreado = true)) {
+                            popUpTo<SubirDocumento> { inclusive = true }
+                        }
                     }
                 },
                 onVolver = { navController.popBackStack() }

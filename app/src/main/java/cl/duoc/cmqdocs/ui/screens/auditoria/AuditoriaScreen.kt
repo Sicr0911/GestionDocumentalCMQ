@@ -15,7 +15,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,13 +35,11 @@ fun AuditoriaScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
-    LaunchedEffect(Unit) { viewModel.cargar() }
-
     Scaffold(topBar = { BarraSuperior("Auditoría de accesos", onVolver) }) { padding ->
         val error = state.error
         when {
             state.cargando -> PantallaCarga(Modifier.padding(padding))
-            error != null -> PantallaMensaje(error, Modifier.padding(padding), "Reintentar", viewModel::cargar)
+            error != null -> PantallaMensaje(error, Modifier.padding(padding))
             else -> LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()

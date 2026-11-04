@@ -33,7 +33,9 @@ data class Documento(
     /** Formato ISO yyyy-MM-dd, solo para tipos que vencen. */
     val fechaVencimiento: String?,
     /** Motivo de rechazo u observación de la jefatura. */
-    val observacion: String?
+    val observacion: String?,
+    /** Ruta de la foto en el almacenamiento privado de la app, si se capturó con la cámara. */
+    val rutaImagen: String? = null
 ) {
     fun estaVencido(hoy: LocalDate = LocalDate.now()): Boolean =
         fechaVencimiento?.let { LocalDate.parse(it).isBefore(hoy) } ?: false

@@ -9,6 +9,7 @@ import cl.duoc.cmqdocs.data.repository.AuthRepository
 import cl.duoc.cmqdocs.data.repository.DocumentoRepository
 import cl.duoc.cmqdocs.data.repository.FuncionarioRepository
 import cl.duoc.cmqdocs.data.repository.RepositoryProvider
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -39,36 +40,35 @@ class ExpedienteViewModel(
     val uiState: StateFlow<ExpedienteUiState> = _uiState.asStateFlow()
 
     private var funcionarioId: Int? = null
+    private var observacion: Job? = null
 
+    /** La pantalla lo llama al mostrarse; solo carga una vez por expediente. */
     fun cargar(id: Int) {
+        if (funcionarioId == id) return
         funcionarioId = id
-        val usuario = authRepository.usuarioActual
-        val puedeCargar = usuario != null &&
-            (usuario.rol.puedeCargarParaOtros || (usuario.rol.puedeCargar && usuario.funcionarioId == id))
-
-        viewModelScope.launch {
-            _uiState.update { it.copy(cargando = true, error = null, puedeCargar = puedeCargar) }
-            val funcionario = funcionarioRepository.obtenerFuncionario(id)
-            val documentos = documentoRepository.obtenerDocumentosDeFuncionario(id)
-            val error = funcionario.exceptionOrNull() ?: documentos.exceptionOrNull()
-            _uiState.update {
-                if (error != null) {
-                    it.copy(cargando = false, error = error.message)
-                } else {
-                    val f = funcionario.getOrNull()
-                    val d = documentos.getOrNull()
-                    it.copy(
-                        cargando = false,
-                        funcionario = f?.datos,
-                        documentos = d?.datos.orEmpty(),
-                        desdeCache = f?.desdeCache == true || d?.desdeCache == true
-                    )
-                }
-            }
-        }
+        abrir(id)
     }
 
     fun reintentar() {
-        funcionarioId?.let { cargar(it) }
+        funcionarioId?.let { abrir(it) }
+    }
+
+    private fun abrir(id: Int) {
+        val puedeCargar = authRepository.usuarioActual?.puedeCargarEn(id) == true
+        observacion?.cancel()
+        observacion = viewModelScope.launch {
+            _uiState.update { it.copy(cargando = true, error = null, puedeCargar = puedeCargar) }
+            val expediente = funcionarioRepository.abrirExpediente(id)
+            val respuesta = expediente.getOrNull()
+            if (respuesta == null) {
+                _uiState.update { it.copy(cargando = false, error = expediente.exceptionOrNull()?.message) }
+                return@launch
+            }
+            _uiState.update { it.copy(funcionario = respuesta.datos, desdeCache = respuesta.desdeCache) }
+            // Queda observando Room: cualquier cambio en los documentos actualiza la pantalla.
+            documentoRepository.observarDeFuncionario(id).collect { lista ->
+                _uiState.update { it.copy(cargando = false, documentos = lista) }
+            }
+        }
     }
 }
