@@ -4,7 +4,7 @@ MVP académico (DSY1105) para la Corporación Municipal de Quilpué, Área Salud
 **Todos los datos son ficticios.** No usar datos reales de funcionarios, credenciales ni tokens.
 
 ## Requisitos
-- Android Studio con JDK 17
+- Android Studio con JDK 17 o 21 (Gradle 8.9 no funciona con Java 25: si lo pregunta, elegir JVM 21)
 - Android SDK 35 (minSdk 26)
 
 ## Ejecución
@@ -27,31 +27,38 @@ Tras 5 intentos fallidos la cuenta se bloquea (se reinicia al cerrar la app).
 ## Arquitectura (MVVM por capas)
 ```
 cl.duoc.cmqdocs/
-├── MainActivity.kt
+├── MainActivity.kt, CMQDocsApp.kt
 ├── data/
-│   ├── dao/          FuncionarioDao, DocumentoDao (consultas Room)
-│   ├── database/     AppDatabase y tablas (caché local, solo metadatos)
+│   ├── dao/          FuncionarioDao, DocumentoDao, AuditoriaDao (consultas Room)
+│   ├── database/     AppDatabase, tablas (Entidades) y DatosIniciales
 │   ├── model/        Usuario, Funcionario, Documento, RegistroAcceso, Sesion
 │   ├── network/      ApiService, RetrofitClient, FakeApiService (backend simulado)
 │   └── repository/   Auth, Funcionario, Documento, Auditoria + RepositoryProvider
 ├── ui/
 │   ├── Navigation.kt
-│   ├── components/   componentes reutilizables
+│   ├── components/   componentes reutilizables e ImagenDocumento
 │   ├── screens/      welcome, login, home, funcionarios, documento, pendientes,
 │   │                 auditoria, cuenta, ScannerScreen.kt
 │   └── theme/
 └── viewmodel/        un ViewModel por pantalla o flujo + Validaciones
 ```
 
-## Red o base local
-El Repository intenta primero la API. Si responde, guarda los metadatos en Room.
-Si no hay conexión, muestra lo guardado con un aviso "Sin conexión".
-Cargar, aprobar y rechazar siempre requieren red, porque deben quedar registradas en el servidor.
-La base local se vacía al iniciar y al cerrar sesión.
-Para probarlo: abre un expediente, activa el modo avión del emulador y vuelve a abrirlo.
+## Persistencia
+- **Documentos y auditoría:** se guardan en Room/SQLite y sobreviven al cierre de la app y de la sesión.
+  CRUD en `DocumentoDao`; las pantallas observan los datos con `Flow`.
+- **Funcionarios:** vienen de la API y se copian a Room. Sin conexión se muestra lo guardado, con un aviso.
+- **Inicio de sesión:** requiere conexión. El token vive solo en memoria.
+
+## Recurso nativo: cámara
+Pide el permiso `CAMERA` en tiempo de ejecución; si se rechaza, explica la consecuencia y ofrece alternativas.
+La foto queda en el almacenamiento privado de la app y se muestra en el formulario y en el detalle del documento.
+
+## Limitaciones conocidas del MVP
+- La base local no está cifrada; en producción debería cifrarse (por ejemplo, con SQLCipher).
+- Los documentos no se sincronizan con SharePoint: esa integración es la siguiente etapa.
+- De los archivos elegidos con el selector solo se guarda el nombre; la vista previa existe para fotos de la cámara.
 
 ## Pruebas
-`ValidacionesTest` (23 casos: válido, inválido y límite). Ejecutar con `gradlew testDebugUnitTest`
-o con clic derecho sobre la clase en Android Studio > Run.
+`ValidacionesTest` y `PermisosTest`: casos válidos, inválidos y límite. Ejecutar con `gradlew testDebugUnitTest`.
 
 Para conectar un backend real: en `app/build.gradle.kts` cambiar `API_BASE_URL` y poner `USE_FAKE_API` en `false`.
