@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import cl.duoc.cmqdocs.data.model.AccionAuditoria
 import cl.duoc.cmqdocs.data.model.RegistroAcceso
 import cl.duoc.cmqdocs.data.repository.AuditoriaRepository
+import cl.duoc.cmqdocs.data.repository.AuthRepository
 import cl.duoc.cmqdocs.data.repository.RepositoryProvider
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -28,18 +29,22 @@ data class AuditoriaUiState(
 
 /** Trazabilidad: quién consultó, cargó o validó documentos, e intentos sospechosos. */
 class AuditoriaViewModel(
-    private val auditoriaRepository: AuditoriaRepository = RepositoryProvider.auditoriaRepository
+    private val auditoriaRepository: AuditoriaRepository = RepositoryProvider.auditoriaRepository,
+    private val authRepository: AuthRepository = RepositoryProvider.authRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AuditoriaUiState())
     val uiState: StateFlow<AuditoriaUiState> = _uiState.asStateFlow()
 
-    fun cargar() {
+    init {
         viewModelScope.launch {
-            _uiState.update { it.copy(cargando = true, error = null) }
-            auditoriaRepository.obtenerRegistros()
-                .onSuccess { lista -> _uiState.update { it.copy(cargando = false, registros = lista) } }
-                .onFailure { e -> _uiState.update { it.copy(cargando = false, error = e.message) } }
+            if (authRepository.usuarioActual?.rol?.puedeVerAuditoria != true) {
+                _uiState.update { it.copy(cargando = false, error = "No tienes permiso para esta acción.") }
+                return@launch
+            }
+            auditoriaRepository.observarRegistros().collect { lista ->
+                _uiState.update { it.copy(cargando = false, registros = lista) }
+            }
         }
     }
 

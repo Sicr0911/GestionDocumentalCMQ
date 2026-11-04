@@ -4,22 +4,25 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.sqlite.db.SupportSQLiteDatabase
+import cl.duoc.cmqdocs.data.dao.AuditoriaDao
 import cl.duoc.cmqdocs.data.dao.DocumentoDao
 import cl.duoc.cmqdocs.data.dao.FuncionarioDao
 
 /**
- * Base de datos local (SQLite). Funciona como caché para consultar sin conexión.
- * Se vacía al iniciar y al cerrar sesión, para que un usuario nunca vea datos de otro.
+ * Base de datos local (SQLite). Es el almacenamiento principal de documentos y auditoría:
+ * los datos sobreviven al cierre de la app y al cierre de sesión.
  */
 @Database(
-    entities = [FuncionarioEntity::class, DocumentoEntity::class],
-    version = 1,
+    entities = [FuncionarioEntity::class, DocumentoEntity::class, AuditoriaEntity::class],
+    version = 2,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
 
     abstract fun funcionarioDao(): FuncionarioDao
     abstract fun documentoDao(): DocumentoDao
+    abstract fun auditoriaDao(): AuditoriaDao
 
     companion object {
         @Volatile
@@ -32,8 +35,12 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "cmq_docs.db"
                 )
-                    // Es solo caché: si cambia la versión se puede reconstruir sin perder información.
+                    // MVP con datos ficticios: si cambia la versión, la base se reconstruye.
                     .fallbackToDestructiveMigration()
+                    .addCallback(object : Callback() {
+                        override fun onCreate(db: SupportSQLiteDatabase) = DatosIniciales.insertar(db)
+                        override fun onDestructiveMigration(db: SupportSQLiteDatabase) = DatosIniciales.insertar(db)
+                    })
                     .build()
                     .also { instancia = it }
             }

@@ -42,7 +42,6 @@ fun ExpedienteScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
-    // Se recarga cada vez que la pantalla vuelve a mostrarse (por ejemplo, tras cargar un documento).
     LaunchedEffect(funcionarioId) { viewModel.cargar(funcionarioId) }
 
     Scaffold(

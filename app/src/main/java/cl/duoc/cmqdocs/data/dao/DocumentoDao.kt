@@ -1,35 +1,53 @@
 package cl.duoc.cmqdocs.data.dao
 
 import androidx.room.Dao
+import androidx.room.Delete
+import androidx.room.Insert
 import androidx.room.Query
-import androidx.room.Transaction
-import androidx.room.Upsert
+import androidx.room.Update
 import cl.duoc.cmqdocs.data.database.DocumentoEntity
+import kotlinx.coroutines.flow.Flow
 
+/** CRUD de documentos: Create (@Insert), Read (@Query), Update (@Update), Delete (@Delete). */
 @Dao
-abstract class DocumentoDao {
+interface DocumentoDao {
 
-    @Query("SELECT * FROM documentos WHERE funcionarioId = :funcionarioId ORDER BY fechaCarga DESC")
-    abstract suspend fun obtenerDeFuncionario(funcionarioId: Int): List<DocumentoEntity>
+    @Insert
+    suspend fun insertar(documento: DocumentoEntity): Long
 
-    @Query("SELECT * FROM documentos WHERE id = :id")
-    abstract suspend fun obtenerPorId(id: Int): DocumentoEntity?
+    @Query("SELECT * FROM documentos WHERE funcionarioId = :funcionarioId ORDER BY fechaCarga DESC, id DESC")
+    fun observarDeFuncionario(funcionarioId: Int): Flow<List<DocumentoEntity>>
 
-    @Query("SELECT * FROM documentos WHERE estado = 'PENDIENTE' ORDER BY fechaCarga")
-    abstract suspend fun obtenerPendientes(): List<DocumentoEntity>
+    @Query("SELECT * FROM documentos WHERE id = :id LIMIT 1")
+    fun observarPorId(id: Int): Flow<DocumentoEntity?>
 
-    @Upsert
-    abstract suspend fun guardar(documento: DocumentoEntity)
+    @Query("SELECT * FROM documentos WHERE id = :id LIMIT 1")
+    suspend fun obtenerPorId(id: Int): DocumentoEntity?
 
-    @Upsert
-    abstract suspend fun guardarTodos(documentos: List<DocumentoEntity>)
+    /** Pendientes de todos los centros, o solo de [centro] si no es null (jefaturas). */
+    @Query(
+        """
+        SELECT d.* FROM documentos d
+        INNER JOIN funcionarios f ON d.funcionarioId = f.id
+        WHERE d.estado = 'PENDIENTE' AND (:centro IS NULL OR f.centroSalud = :centro)
+        ORDER BY d.fechaCarga, d.id
+        """
+    )
+    fun observarPendientes(centro: String?): Flow<List<DocumentoEntity>>
 
-    @Query("DELETE FROM documentos WHERE funcionarioId = :funcionarioId")
-    abstract suspend fun borrarDeFuncionario(funcionarioId: Int)
+    /** Regla de negocio: no repetir tipo y título en un expediente (salvo rechazados). */
+    @Query(
+        """
+        SELECT COUNT(*) FROM documentos
+        WHERE funcionarioId = :funcionarioId AND tipo = :tipo AND LOWER(titulo) = LOWER(:titulo)
+        AND estado != 'RECHAZADO' AND id != :excluirId
+        """
+    )
+    suspend fun contarDuplicados(funcionarioId: Int, tipo: String, titulo: String, excluirId: Int): Int
 
-    @Transaction
-    open suspend fun reemplazarDeFuncionario(funcionarioId: Int, documentos: List<DocumentoEntity>) {
-        borrarDeFuncionario(funcionarioId)
-        guardarTodos(documentos)
-    }
+    @Update
+    suspend fun actualizar(documento: DocumentoEntity)
+
+    @Delete
+    suspend fun eliminar(documento: DocumentoEntity)
 }

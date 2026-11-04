@@ -6,12 +6,14 @@ enum class AccionAuditoria(val etiqueta: String) {
     CIERRE_SESION("Cierre de sesión"),
     CONSULTA("Consulta"),
     CARGA("Carga de documento"),
+    EDICION("Edición de documento"),
+    ELIMINACION("Eliminación de documento"),
     APROBACION("Aprobación"),
     RECHAZO("Rechazo"),
     ACCESO_DENEGADO("Acceso denegado")
 }
 
-/** Registro de trazabilidad: quién hizo qué y cuándo. Lo genera el backend. */
+/** Registro de trazabilidad: quién hizo qué y cuándo. Se guarda en SQLite. */
 data class RegistroAcceso(
     val id: Int,
     /** Formato yyyy-MM-dd HH:mm:ss */

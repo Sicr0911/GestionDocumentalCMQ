@@ -2,32 +2,24 @@ package cl.duoc.cmqdocs.data.dao
 
 import androidx.room.Dao
 import androidx.room.Query
-import androidx.room.Transaction
 import androidx.room.Upsert
 import cl.duoc.cmqdocs.data.database.FuncionarioEntity
+import kotlinx.coroutines.flow.Flow
 
 @Dao
-abstract class FuncionarioDao {
+interface FuncionarioDao {
 
+    /** Flow: Room vuelve a emitir la lista cada vez que cambia la tabla. */
     @Query("SELECT * FROM funcionarios ORDER BY nombre")
-    abstract suspend fun obtenerTodos(): List<FuncionarioEntity>
+    fun observarTodos(): Flow<List<FuncionarioEntity>>
 
-    @Query("SELECT * FROM funcionarios WHERE id = :id")
-    abstract suspend fun obtenerPorId(id: Int): FuncionarioEntity?
+    @Query("SELECT * FROM funcionarios WHERE id = :id LIMIT 1")
+    suspend fun obtenerPorId(id: Int): FuncionarioEntity?
+
+    /** Inserta o actualiza según la clave primaria. */
+    @Upsert
+    suspend fun guardar(funcionario: FuncionarioEntity)
 
     @Upsert
-    abstract suspend fun guardar(funcionario: FuncionarioEntity)
-
-    @Upsert
-    abstract suspend fun guardarTodos(funcionarios: List<FuncionarioEntity>)
-
-    @Query("DELETE FROM funcionarios")
-    abstract suspend fun borrarTodos()
-
-    /** Deja en la caché exactamente lo que entregó el servidor. */
-    @Transaction
-    open suspend fun reemplazarTodos(funcionarios: List<FuncionarioEntity>) {
-        borrarTodos()
-        guardarTodos(funcionarios)
-    }
+    suspend fun guardarTodos(funcionarios: List<FuncionarioEntity>)
 }

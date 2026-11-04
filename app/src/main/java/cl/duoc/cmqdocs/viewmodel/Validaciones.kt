@@ -52,6 +52,9 @@ object Validaciones {
             null
         }
 
+    /** Convierte una fecha ISO (yyyy-MM-dd) al formato que usa el formulario (dd/MM/aaaa). */
+    fun formatearFecha(iso: String): String = LocalDate.parse(iso).format(formatoFecha)
+
     /** Regla de negocio: no se aceptan documentos que ya están vencidos. */
     fun fechaVencimiento(texto: String, obligatoria: Boolean, hoy: LocalDate = LocalDate.now()): String? {
         if (texto.isBlank()) {

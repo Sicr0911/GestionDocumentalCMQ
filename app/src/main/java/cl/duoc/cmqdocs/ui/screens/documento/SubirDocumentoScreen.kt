@@ -44,17 +44,18 @@ import cl.duoc.cmqdocs.viewmodel.SubirDocumentoViewModel
 fun SubirDocumentoScreen(
     viewModel: SubirDocumentoViewModel,
     funcionarioIdInicial: Int,
+    documentoIdEditar: Int,
     onEscanear: () -> Unit,
-    onDocumentoCreado: (Int) -> Unit,
+    onDocumentoGuardado: (id: Int, esEdicion: Boolean) -> Unit,
     onVolver: () -> Unit
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
-    LaunchedEffect(Unit) { viewModel.iniciar(funcionarioIdInicial) }
+    LaunchedEffect(Unit) { viewModel.iniciar(funcionarioIdInicial, documentoIdEditar) }
 
-    LaunchedEffect(state.documentoCreadoId) {
-        state.documentoCreadoId?.let(onDocumentoCreado)
+    LaunchedEffect(state.documentoGuardadoId) {
+        state.documentoGuardadoId?.let { onDocumentoGuardado(it, state.esEdicion) }
     }
 
     // Selector de archivos del sistema: no requiere permisos de almacenamiento.
@@ -62,9 +63,10 @@ fun SubirDocumentoScreen(
         uri?.let { viewModel.onArchivoSeleccionado(nombreDeArchivo(context, it)) }
     }
 
-    Scaffold(topBar = { BarraSuperior("Cargar documento", onVolver) }) { padding ->
+    val titulo = if (state.esEdicion) "Editar documento" else "Cargar documento"
+    Scaffold(topBar = { BarraSuperior(titulo, onVolver) }) { padding ->
         if (state.sinPermiso) {
-            PantallaMensaje("Tu perfil no tiene permiso para cargar documentos.", Modifier.padding(padding))
+            PantallaMensaje("Tu perfil no tiene permiso para esta acción.", Modifier.padding(padding))
             return@Scaffold
         }
         Column(
@@ -87,7 +89,7 @@ fun SubirDocumentoScreen(
                     onSeleccionar = { viewModel.onFuncionarioChange(it.id) },
                     error = state.errorFuncionario
                 )
-            } else {
+            } else if (!state.esEdicion) {
                 Text("Se cargará en tu expediente.", style = MaterialTheme.typography.titleSmall)
             }
 

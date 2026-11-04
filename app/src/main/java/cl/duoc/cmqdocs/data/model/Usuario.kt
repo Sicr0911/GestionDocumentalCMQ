@@ -41,4 +41,18 @@ data class Usuario(
     val funcionarioId: Int?,
     /** Las jefaturas solo ven funcionarios de su centro. */
     val centroSalud: String?
-)
+) {
+    fun puedeVerExpediente(funcionario: Funcionario): Boolean = when (rol) {
+        Rol.FUNCIONARIO -> funcionarioId == funcionario.id
+        Rol.JEFATURA -> centroSalud == funcionario.centroSalud
+        Rol.ADMINISTRATIVO, Rol.RRHH -> true
+        Rol.ADMIN_TI -> false
+    }
+
+    fun puedeCargarEn(idFuncionario: Int): Boolean =
+        rol.puedeCargarParaOtros || (rol.puedeCargar && funcionarioId == idFuncionario)
+
+    /** Regla de negocio: un documento aprobado ya no se edita ni se elimina (trazabilidad). */
+    fun puedeGestionar(documento: Documento): Boolean =
+        documento.estado != EstadoDocumento.APROBADO && puedeCargarEn(documento.funcionarioId)
+}
