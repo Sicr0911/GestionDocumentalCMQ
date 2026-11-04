@@ -28,6 +28,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import cl.duoc.cmqdocs.ui.components.AvisoDatosFicticios
 import cl.duoc.cmqdocs.ui.components.BotonPrincipal
 import cl.duoc.cmqdocs.ui.components.CampoFormulario
+import cl.duoc.cmqdocs.ui.components.TextoErrorAnimado
 import cl.duoc.cmqdocs.viewmodel.LoginViewModel
 
 @Composable
@@ -79,9 +80,7 @@ fun LoginScreen(
             Text(if (verClave) "Ocultar contraseña" else "Mostrar contraseña")
         }
 
-        state.errorGeneral?.let {
-            Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
-        }
+        TextoErrorAnimado(state.errorGeneral)
 
         BotonPrincipal(
             texto = "Ingresar",

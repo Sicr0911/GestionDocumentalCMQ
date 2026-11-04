@@ -60,7 +60,7 @@ fun FuncionariosScreen(
                     modifier = Modifier.padding(top = 12.dp)
                 ) {
                     items(state.filtrados, key = { it.id }) { funcionario ->
-                        TarjetaFuncionario(funcionario, onClick = onVerExpediente)
+                        TarjetaFuncionario(funcionario, onClick = onVerExpediente, modifier = Modifier.animateItem())
                     }
                 }
             }

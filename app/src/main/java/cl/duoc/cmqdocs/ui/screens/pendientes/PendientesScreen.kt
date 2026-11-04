@@ -41,7 +41,7 @@ fun PendientesScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 items(state.documentos, key = { it.id }) { documento ->
-                    TarjetaDocumento(documento, onClick = onVerDocumento)
+                    TarjetaDocumento(documento, onClick = onVerDocumento, modifier = Modifier.animateItem())
                 }
             }
         }

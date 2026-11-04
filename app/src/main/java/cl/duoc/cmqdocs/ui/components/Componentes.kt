@@ -1,5 +1,15 @@
 package cl.duoc.cmqdocs.ui.components
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,6 +42,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -85,10 +96,15 @@ fun CampoFormulario(
         onValueChange = onValorChange,
         label = { Text(etiqueta) },
         isError = error != null,
+        // El error se comunica con color, ícono y texto; el texto cambia con una transición suave.
+        trailingIcon = if (error != null) {
+            { Icon(Icons.Filled.Warning, contentDescription = "Campo con error") }
+        } else {
+            null
+        },
         supportingText = {
-            when {
-                error != null -> Text(error)
-                ayuda != null -> Text(ayuda)
+            Crossfade(targetState = error ?: ayuda.orEmpty(), label = "textoDeApoyo") { texto ->
+                Text(texto)
             }
         },
         singleLine = singleLine,
@@ -111,10 +127,61 @@ fun BotonPrincipal(
         enabled = habilitado && !cargando,
         modifier = modifier.fillMaxWidth()
     ) {
-        if (cargando) {
-            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-        } else {
-            Text(texto)
+        // Mientras se procesa, el texto se transforma en un indicador de carga.
+        Crossfade(targetState = cargando, label = "botonCargando") { estaCargando ->
+            if (estaCargando) {
+                CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+            } else {
+                Text(texto)
+            }
+        }
+    }
+}
+
+/** Texto de error que aparece y desaparece con animación según exista un mensaje. */
+@Composable
+fun TextoErrorAnimado(error: String?, modifier: Modifier = Modifier) {
+    // Conserva el último mensaje para que siga visible mientras termina la animación de salida.
+    var ultimo by remember { mutableStateOf(error.orEmpty()) }
+    LaunchedEffect(error) {
+        if (error != null) ultimo = error
+    }
+    AnimatedVisibility(
+        visible = error != null,
+        enter = fadeIn() + expandVertically(),
+        exit = fadeOut() + shrinkVertically(),
+        modifier = modifier
+    ) {
+        Text(ultimo, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+/** Confirmación que entra desde abajo y se desvanece; comunica el resultado de una acción. */
+@Composable
+fun MensajeAnimado(mensaje: String?, esError: Boolean = false, modifier: Modifier = Modifier) {
+    var ultimo by remember { mutableStateOf(mensaje.orEmpty()) }
+    LaunchedEffect(mensaje) {
+        if (mensaje != null) ultimo = mensaje
+    }
+    AnimatedVisibility(
+        visible = mensaje != null,
+        enter = fadeIn() + slideInVertically(initialOffsetY = { it / 2 }),
+        exit = fadeOut() + slideOutVertically(targetOffsetY = { it / 2 }),
+        modifier = modifier
+    ) {
+        Surface(
+            color = if (esError) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.primaryContainer,
+            shape = CardDefaults.shape,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(
+                modifier = Modifier.padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(if (esError) Icons.Filled.Warning else Icons.Filled.CheckCircle, contentDescription = null)
+                Text(ultimo, style = MaterialTheme.typography.bodyMedium)
+            }
         }
     }
 }
@@ -158,31 +225,31 @@ fun <T> SelectorOpciones(
                 }
             }
         }
-        if (error != null) {
-            Text(
-                text = error,
-                color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.padding(start = 16.dp, top = 4.dp)
-            )
-        }
+        TextoErrorAnimado(error, Modifier.padding(start = 16.dp, top = 4.dp))
     }
 }
 
 /** Estado del documento con ícono + texto + color (no se comunica solo con color). */
 @Composable
 fun EstadoChip(estado: EstadoDocumento) {
-    val (color: Color, icono: ImageVector) = when (estado) {
-        EstadoDocumento.APROBADO -> EstadoAprobado to Icons.Filled.CheckCircle
-        EstadoDocumento.PENDIENTE -> EstadoPendiente to Icons.Filled.Info
-        EstadoDocumento.RECHAZADO -> EstadoRechazado to Icons.Filled.Close
-    }
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        Icon(icono, contentDescription = null, tint = color, modifier = Modifier.size(18.dp))
-        Text(estado.etiqueta, color = color, style = MaterialTheme.typography.labelLarge)
+    // Al aprobar o rechazar, el estado anterior se desvanece y aparece el nuevo.
+    AnimatedContent(
+        targetState = estado,
+        transitionSpec = { fadeIn() togetherWith fadeOut() },
+        label = "estadoDocumento"
+    ) { actual ->
+        val (color: Color, icono: ImageVector) = when (actual) {
+            EstadoDocumento.APROBADO -> EstadoAprobado to Icons.Filled.CheckCircle
+            EstadoDocumento.PENDIENTE -> EstadoPendiente to Icons.Filled.Info
+            EstadoDocumento.RECHAZADO -> EstadoRechazado to Icons.Filled.Close
+        }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Icon(icono, contentDescription = null, tint = color, modifier = Modifier.size(18.dp))
+            Text(actual.etiqueta, color = color, style = MaterialTheme.typography.labelLarge)
+        }
     }
 }
 
