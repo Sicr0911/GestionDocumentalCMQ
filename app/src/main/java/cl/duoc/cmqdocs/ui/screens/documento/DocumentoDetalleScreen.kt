@@ -1,5 +1,6 @@
 package cl.duoc.cmqdocs.ui.screens.documento
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,14 +16,11 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -31,9 +29,11 @@ import cl.duoc.cmqdocs.data.model.Documento
 import cl.duoc.cmqdocs.ui.components.BarraSuperior
 import cl.duoc.cmqdocs.ui.components.CampoFormulario
 import cl.duoc.cmqdocs.ui.components.EstadoChip
+import cl.duoc.cmqdocs.ui.components.MensajeAnimado
 import cl.duoc.cmqdocs.ui.components.PantallaCarga
 import cl.duoc.cmqdocs.ui.components.PantallaMensaje
 import cl.duoc.cmqdocs.viewmodel.DocumentoViewModel
+import kotlinx.coroutines.delay
 
 @Composable
 fun DocumentoDetalleScreen(
@@ -44,7 +44,6 @@ fun DocumentoDetalleScreen(
     viewModel: DocumentoViewModel = viewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(documentoId) { viewModel.cargar(documentoId, recienCreado) }
 
@@ -52,17 +51,15 @@ fun DocumentoDetalleScreen(
         if (state.eliminado) onVolver()
     }
 
+    // El mensaje se oculta solo; al cambiar a null, AnimatedVisibility anima la salida.
     LaunchedEffect(state.mensaje) {
-        state.mensaje?.let {
-            snackbarHostState.showSnackbar(it)
+        if (state.mensaje != null) {
+            delay(2500)
             viewModel.mensajeMostrado()
         }
     }
 
-    Scaffold(
-        topBar = { BarraSuperior("Documento", onVolver) },
-        snackbarHost = { SnackbarHost(snackbarHostState) }
-    ) { padding ->
+    Scaffold(topBar = { BarraSuperior("Documento", onVolver) }) { padding ->
         val error = state.error
         val documento = state.documento
         when {
@@ -77,38 +74,45 @@ fun DocumentoDetalleScreen(
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+                MensajeAnimado(state.mensaje, state.mensajeEsError)
+
                 DatosDocumento(documento)
 
-                if (state.mostrarValidacion) {
-                    Text("Validación", style = MaterialTheme.typography.titleMedium)
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-                        OutlinedButton(
-                            onClick = viewModel::abrirRechazo,
-                            enabled = !state.procesando,
-                            modifier = Modifier.weight(1f)
-                        ) { Text("Rechazar") }
-                        Button(
-                            onClick = viewModel::aprobar,
-                            enabled = !state.procesando,
-                            modifier = Modifier.weight(1f)
-                        ) { Text("Aprobar") }
+                // Al aprobar o rechazar, estas acciones dejan de aplicar y salen con animación.
+                AnimatedVisibility(visible = state.mostrarValidacion) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text("Validación", style = MaterialTheme.typography.titleMedium)
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+                            OutlinedButton(
+                                onClick = viewModel::abrirRechazo,
+                                enabled = !state.procesando,
+                                modifier = Modifier.weight(1f)
+                            ) { Text("Rechazar") }
+                            Button(
+                                onClick = viewModel::aprobar,
+                                enabled = !state.procesando,
+                                modifier = Modifier.weight(1f)
+                            ) { Text("Aprobar") }
+                        }
                     }
                 }
 
-                if (state.puedeGestionar) {
-                    Text("Gestión", style = MaterialTheme.typography.titleMedium)
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-                        OutlinedButton(
-                            onClick = viewModel::pedirEliminar,
-                            enabled = !state.procesando,
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                            modifier = Modifier.weight(1f)
-                        ) { Text("Eliminar") }
-                        OutlinedButton(
-                            onClick = { onEditar(documento.id) },
-                            enabled = !state.procesando,
-                            modifier = Modifier.weight(1f)
-                        ) { Text("Editar") }
+                AnimatedVisibility(visible = state.puedeGestionar) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text("Gestión", style = MaterialTheme.typography.titleMedium)
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+                            OutlinedButton(
+                                onClick = viewModel::pedirEliminar,
+                                enabled = !state.procesando,
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                                modifier = Modifier.weight(1f)
+                            ) { Text("Eliminar") }
+                            OutlinedButton(
+                                onClick = { onEditar(documento.id) },
+                                enabled = !state.procesando,
+                                modifier = Modifier.weight(1f)
+                            ) { Text("Editar") }
+                        }
                     }
                 }
             }

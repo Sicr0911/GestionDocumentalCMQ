@@ -5,6 +5,7 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -35,6 +36,7 @@ import cl.duoc.cmqdocs.ui.components.BotonPrincipal
 import cl.duoc.cmqdocs.ui.components.CampoFormulario
 import cl.duoc.cmqdocs.ui.components.PantallaMensaje
 import cl.duoc.cmqdocs.ui.components.SelectorOpciones
+import cl.duoc.cmqdocs.ui.components.TextoErrorAnimado
 import cl.duoc.cmqdocs.viewmodel.SubirDocumentoViewModel
 
 /**
@@ -110,8 +112,8 @@ fun SubirDocumentoScreen(
                 error = state.errorTipo
             )
 
-            // La fecha solo se pide cuando el tipo de documento vence (interacción dinámica).
-            if (state.requiereVencimiento) {
+            // La fecha solo se pide cuando el tipo de documento vence: el campo aparece con animación.
+            AnimatedVisibility(visible = state.requiereVencimiento) {
                 CampoFormulario(
                     valor = state.fechaVencimiento,
                     etiqueta = "Fecha de vencimiento",
@@ -130,20 +132,14 @@ fun SubirDocumentoScreen(
                 ) { Text("Elegir archivo") }
                 OutlinedButton(onClick = onEscanear, modifier = Modifier.weight(1f)) { Text("Usar cámara") }
             }
-            val archivo = state.nombreArchivo
-            if (archivo != null) {
+            AnimatedVisibility(visible = state.nombreArchivo != null) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Adjunto: $archivo", modifier = Modifier.weight(1f))
+                    Text("Adjunto: ${state.nombreArchivo.orEmpty()}", modifier = Modifier.weight(1f))
                     TextButton(onClick = viewModel::quitarArchivo) { Text("Quitar") }
                 }
             }
-            state.errorArchivo?.let {
-                Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-            }
-
-            state.errorGeneral?.let {
-                Text(it, color = MaterialTheme.colorScheme.error)
-            }
+            TextoErrorAnimado(state.errorArchivo)
+            TextoErrorAnimado(state.errorGeneral)
 
             BotonPrincipal(
                 texto = "Guardar documento",

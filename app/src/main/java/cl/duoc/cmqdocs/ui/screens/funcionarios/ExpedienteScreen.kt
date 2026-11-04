@@ -82,7 +82,8 @@ fun ExpedienteScreen(
                     item { Text("Este expediente aún no tiene documentos.") }
                 }
                 items(state.documentos, key = { it.id }) { documento ->
-                    TarjetaDocumento(documento, onClick = onVerDocumento)
+                    // animateItem: la tarjeta se desliza al agregarse o eliminarse un documento.
+                    TarjetaDocumento(documento, onClick = onVerDocumento, modifier = Modifier.animateItem())
                 }
             }
         }
