@@ -64,6 +64,13 @@ object Validaciones {
         return if (fecha.isBefore(hoy)) "No se pueden cargar documentos ya vencidos" else null
     }
 
+    /** Plazo en días hábiles para calcular un vencimiento: número entero entre 1 y 60. */
+    fun diasHabiles(texto: String): String? {
+        if (texto.isBlank()) return "Indica la cantidad de días hábiles"
+        val dias = texto.trim().toIntOrNull() ?: return "Ingresa solo números"
+        return if (dias < 1 || dias > 60) "Usa un plazo entre 1 y 60 días hábiles" else null
+    }
+
     fun motivoRechazo(valor: String): String? = when {
         valor.isBlank() -> "Indica el motivo para que el funcionario pueda corregirlo"
         valor.trim().length < 10 -> "Describe el motivo con al menos 10 caracteres"

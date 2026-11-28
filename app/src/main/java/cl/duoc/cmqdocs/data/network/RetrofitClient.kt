@@ -35,6 +35,19 @@ object RetrofitClient {
             .build()
     }
 
+    /**
+     * API pública real de feriados. Siempre usa la red (no depende de USE_FAKE_API).
+     * La Base URL debe terminar en "/".
+     */
+    val feriadosApi: FeriadosApiService by lazy {
+        Retrofit.Builder()
+            .baseUrl(BuildConfig.FERIADOS_BASE_URL)
+            .client(okHttpClient)
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
+            .create(FeriadosApiService::class.java)
+    }
+
     /** Mientras no exista backend, USE_FAKE_API = true (app/build.gradle.kts) usa datos ficticios. */
     fun crear(context: Context): ApiService =
         if (BuildConfig.USE_FAKE_API) {

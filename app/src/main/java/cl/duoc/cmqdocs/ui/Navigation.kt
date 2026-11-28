@@ -22,6 +22,7 @@ import cl.duoc.cmqdocs.ui.screens.auditoria.AuditoriaScreen
 import cl.duoc.cmqdocs.ui.screens.cuenta.CuentaScreen
 import cl.duoc.cmqdocs.ui.screens.documento.DocumentoDetalleScreen
 import cl.duoc.cmqdocs.ui.screens.documento.SubirDocumentoScreen
+import cl.duoc.cmqdocs.ui.screens.feriados.FeriadosScreen
 import cl.duoc.cmqdocs.ui.screens.funcionarios.ExpedienteScreen
 import cl.duoc.cmqdocs.ui.screens.funcionarios.FuncionariosScreen
 import cl.duoc.cmqdocs.ui.screens.home.HomeScreen
@@ -47,6 +48,7 @@ import kotlinx.serialization.Serializable
 @Serializable data object Pendientes
 @Serializable data object Auditoria
 @Serializable data object Cuenta
+@Serializable data object Feriados
 
 // ---------------- Grafo de navegación ----------------
 
@@ -103,8 +105,13 @@ fun AppNavigation(
                 onSubirDocumento = { navController.navigate(SubirDocumento()) },
                 onPendientes = { navController.navigate(Pendientes) },
                 onAuditoria = { navController.navigate(Auditoria) },
+                onFeriados = { navController.navigate(Feriados) },
                 onCuenta = { navController.navigate(Cuenta) }
             )
+        }
+
+        composable<Feriados> {
+            FeriadosScreen(onVolver = { navController.popBackStack() })
         }
 
         composable<Funcionarios> {

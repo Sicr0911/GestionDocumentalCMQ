@@ -25,6 +25,7 @@ object RepositoryProvider {
     val funcionarioRepository by lazy {
         FuncionarioRepository(api, database.funcionarioDao(), authRepository, auditoriaRepository)
     }
+    val feriadoRepository by lazy { FeriadoRepository(RetrofitClient.feriadosApi) }
     val documentoRepository by lazy {
         DocumentoRepository(database.documentoDao(), funcionarioRepository, authRepository, auditoriaRepository)
     }

@@ -12,6 +12,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Done
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
@@ -43,6 +44,7 @@ fun HomeScreen(
     onSubirDocumento: () -> Unit,
     onPendientes: () -> Unit,
     onAuditoria: () -> Unit,
+    onFeriados: () -> Unit,
     onCuenta: () -> Unit
 ) {
     Scaffold(topBar = { BarraSuperior("CMQ Docs") }) { padding ->
@@ -78,6 +80,7 @@ fun HomeScreen(
             if (rol.puedeVerAuditoria) {
                 OpcionMenu(Icons.Filled.Warning, "Auditoría de accesos", "Trazabilidad e intentos de acceso sospechosos", onAuditoria)
             }
+            OpcionMenu(Icons.Filled.DateRange, "Feriados y plazos", "Feriados de Chile y cálculo de días hábiles", onFeriados)
             OpcionMenu(Icons.Filled.AccountCircle, "Mi cuenta", "Datos de tu perfil y cierre de sesión", onCuenta)
         }
     }

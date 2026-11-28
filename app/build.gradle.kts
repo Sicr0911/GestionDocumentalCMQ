@@ -20,6 +20,8 @@ android {
         // URL del backend. Mientras no exista, USE_FAKE_API = true usa datos ficticios en memoria.
         buildConfigField("String", "API_BASE_URL", "\"https://api.ejemplo.invalid/\"")
         buildConfigField("boolean", "USE_FAKE_API", "true")
+        // API pública real (HTTPS, sin clave) usada por la pantalla "Feriados y plazos".
+        buildConfigField("String", "FERIADOS_BASE_URL", "\"https://date.nager.at/api/v3/\"")
     }
 
     buildTypes {
