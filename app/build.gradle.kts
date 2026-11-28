@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -15,7 +17,7 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = 1
-        versionName = "0.1.0"
+        versionName = "1.0"
 
         // URL del backend. Mientras no exista, USE_FAKE_API = true usa datos ficticios en memoria.
         buildConfigField("String", "API_BASE_URL", "\"https://api.ejemplo.invalid/\"")
@@ -24,8 +26,30 @@ android {
         buildConfigField("String", "FERIADOS_BASE_URL", "\"https://date.nager.at/api/v3/\"")
     }
 
+    // Firma release: las credenciales se leen de keystore.properties (local, fuera de Git).
+    // El keystore .jks está fuera del repositorio. Si el archivo no existe (por ejemplo en otro
+    // equipo), la release se genera sin firmar y se puede firmar con Build > Generate Signed APK.
+    val keystorePropsFile = rootProject.file("keystore.properties")
+    val keystoreProps = Properties().apply {
+        if (keystorePropsFile.exists()) keystorePropsFile.inputStream().use { load(it) }
+    }
+
+    signingConfigs {
+        if (keystorePropsFile.exists()) {
+            create("release") {
+                storeFile = file(keystoreProps.getProperty("storeFile"))
+                storePassword = keystoreProps.getProperty("storePassword")
+                keyAlias = keystoreProps.getProperty("keyAlias")
+                keyPassword = keystoreProps.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            if (keystorePropsFile.exists()) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

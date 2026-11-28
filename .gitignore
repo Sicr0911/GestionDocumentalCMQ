@@ -10,4 +10,7 @@
 .cxx
 *.keystore
 *.jks
+keystore.properties
+*.apk
+*.aab
 .kotlin

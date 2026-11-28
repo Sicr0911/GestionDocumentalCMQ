@@ -31,17 +31,32 @@ cl.duoc.cmqdocs/
 ├── data/
 │   ├── dao/          FuncionarioDao, DocumentoDao, AuditoriaDao (consultas Room)
 │   ├── database/     AppDatabase, tablas (Entidades) y DatosIniciales
-│   ├── model/        Usuario, Funcionario, Documento, RegistroAcceso, Sesion
-│   ├── network/      ApiService, RetrofitClient, FakeApiService (backend simulado)
-│   └── repository/   Auth, Funcionario, Documento, Auditoria + RepositoryProvider
+│   ├── model/        Usuario, Funcionario, Documento, RegistroAcceso, Sesion, Feriado
+│   ├── network/      ApiService, FeriadosApiService, RetrofitClient, FakeApiService (backend simulado)
+│   └── repository/   Auth, Funcionario, Documento, Auditoria, Feriado + RepositoryProvider
 ├── ui/
 │   ├── Navigation.kt
 │   ├── components/   componentes reutilizables e ImagenDocumento
 │   ├── screens/      welcome, login, home, funcionarios, documento, pendientes,
-│   │                 auditoria, cuenta, ScannerScreen.kt
+│   │                 auditoria, cuenta, feriados, ScannerScreen.kt
 │   └── theme/
-└── viewmodel/        un ViewModel por pantalla o flujo + Validaciones
+└── viewmodel/        un ViewModel por pantalla o flujo + Validaciones y Plazos
 ```
+
+## Integración REST real: Feriados y plazos
+La pantalla **Feriados y plazos** (menú principal, todos los perfiles) consume una API pública real por HTTPS:
+
+| | |
+|---|---|
+| Base URL | `https://date.nager.at/api/v3/` |
+| Endpoint | `GET PublicHolidays/{anio}/CL` |
+| data class | `Feriado(date, localName, global)` |
+| Flujo | `FeriadosScreen` → `FeriadosViewModel` (StateFlow) → `FeriadoRepository` → `FeriadosApiService` (Retrofit + Gson) |
+| Estados | Cargando / Datos / Error con botón **Reintentar** |
+
+Con los feriados recibidos, la app calcula el vencimiento de un plazo en días hábiles (sin sábados, domingos ni
+feriados), útil para fijar fechas de entrega de documentos. El login y los funcionarios siguen usando el backend
+simulado (`USE_FAKE_API = true`) hasta que exista el backend institucional.
 
 ## Persistencia
 - **Documentos y auditoría:** se guardan en Room/SQLite y sobreviven al cierre de la app y de la sesión.
@@ -59,6 +74,23 @@ La foto queda en el almacenamiento privado de la app y se muestra en el formular
 - De los archivos elegidos con el selector solo se guarda el nombre; la vista previa existe para fotos de la cámara.
 
 ## Pruebas
-`ValidacionesTest` y `PermisosTest`: casos válidos, inválidos y límite. Ejecutar con `gradlew testDebugUnitTest`.
+Ejecutar con `gradlew testDebugUnitTest` (51 pruebas locales, sin emulador).
+
+| Clase | Qué prueba |
+|---|---|
+| `ValidacionesTest` | Reglas del formulario: casos válidos, inválidos y límite |
+| `PermisosTest` | Qué puede hacer cada perfil |
+| `PlazosTest` | Días hábiles, feriados, fines de semana y validación del plazo (1 a 60) |
+| `FeriadoRepositoryTest` | **Mockito**: simula `FeriadosApiService` para probar éxito, sin conexión y error 404 sin usar Internet |
+
+## Versión release firmada
+1. Crear/seleccionar el keystore **fuera del repositorio** (Build → Generate Signed Bundle / APK → APK → release),
+   o crear `keystore.properties` en la raíz con `storeFile`, `storePassword`, `keyAlias` y `keyPassword`.
+2. `gradlew assembleRelease` → `app/build/outputs/apk/release/app-release.apk`.
+3. Verificar firma: `apksigner verify --print-certs app-release.apk`.
+4. Instalar: `adb install app-release.apk` (si hay una versión debug instalada, desinstalarla antes: la firma es distinta).
+
+`*.jks`, `*.keystore`, `keystore.properties` y los APK están en `.gitignore`: **no se suben a GitHub**.
+Versión actual: `versionCode 1`, `versionName 1.0`. Evidencia de la entrega en [docs/EVIDENCIA_EA3.md](docs/EVIDENCIA_EA3.md).
 
 Para conectar un backend real: en `app/build.gradle.kts` cambiar `API_BASE_URL` y poner `USE_FAKE_API` en `false`.
