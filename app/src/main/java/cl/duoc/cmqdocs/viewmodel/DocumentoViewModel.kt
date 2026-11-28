@@ -148,6 +148,16 @@ class DocumentoViewModel(
         }
     }
 
+    /** La pantalla abre el visor; aquí solo se deja el registro de auditoría. */
+    fun registrarApertura() {
+        val documento = _uiState.value.documento ?: return
+        viewModelScope.launch { documentoRepository.registrarApertura(documento) }
+    }
+
+    fun avisarNoSePudoAbrir() {
+        mostrarMensaje("No hay una app para abrir este archivo", esError = true)
+    }
+
     fun mensajeMostrado() {
         _uiState.update { it.copy(mensaje = null) }
     }

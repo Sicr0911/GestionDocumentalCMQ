@@ -5,6 +5,7 @@ enum class AccionAuditoria(val etiqueta: String) {
     INTENTO_FALLIDO("Intento de acceso fallido"),
     CIERRE_SESION("Cierre de sesión"),
     CONSULTA("Consulta"),
+    APERTURA_ARCHIVO("Apertura / descarga de archivo"),
     CARGA("Carga de documento"),
     EDICION("Edición de documento"),
     ELIMINACION("Eliminación de documento"),

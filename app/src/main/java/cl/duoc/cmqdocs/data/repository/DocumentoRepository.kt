@@ -55,6 +55,16 @@ class DocumentoRepository(
         return Result.success(documento)
     }
 
+    /** Trazabilidad de descargas: cada vez que se abre el archivo adjunto queda registrado. */
+    suspend fun registrarApertura(documento: Documento) {
+        val usuario = authRepository.usuarioActual ?: return
+        auditoriaRepository.registrar(
+            usuario.nombre,
+            AccionAuditoria.APERTURA_ARCHIVO,
+            "\"${documento.titulo}\" (${documento.nombreArchivo})"
+        )
+    }
+
     // ---------- Crear ----------
 
     suspend fun crearDocumento(

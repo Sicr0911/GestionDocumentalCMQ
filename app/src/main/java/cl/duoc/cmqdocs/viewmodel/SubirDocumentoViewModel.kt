@@ -25,6 +25,7 @@ data class SubirDocumentoUiState(
     val tipo: TipoDocumento? = null,
     val fechaVencimiento: String = "",
     val nombreArchivo: String? = null,
+    /** Ruta local del adjunto (foto de la cámara o archivo copiado). Se llama así por compatibilidad con la base. */
     val rutaImagen: String? = null,
     val errorFuncionario: String? = null,
     val errorTitulo: String? = null,
@@ -144,12 +145,24 @@ class SubirDocumentoViewModel(
         _uiState.update { it.copy(fechaVencimiento = valor, errorFecha = null, errorGeneral = null) }
     }
 
-    /** Archivo elegido con el selector del sistema. */
-    fun onArchivoSeleccionado(nombre: String) {
-        descartarCapturaNueva()
-        _uiState.update {
-            it.copy(nombreArchivo = nombre, rutaImagen = null, errorArchivo = Validaciones.archivo(nombre), errorGeneral = null)
+    /**
+     * Paso 1 del selector: valida formato y tamaño ANTES de copiar.
+     * Devuelve true si el archivo se puede copiar al almacenamiento privado.
+     */
+    fun onArchivoElegido(nombre: String, tamanoBytes: Long): Boolean {
+        val error = Validaciones.archivo(nombre) ?: TiposArchivo.validarTamano(tamanoBytes)
+        _uiState.update { it.copy(errorArchivo = error, errorGeneral = null) }
+        return error == null
+    }
+
+    /** Paso 2: el archivo ya quedó copiado en la carpeta privada (ruta null = no se pudo leer). */
+    fun onArchivoCopiado(nombre: String, ruta: String?) {
+        if (ruta == null) {
+            _uiState.update { it.copy(errorArchivo = "No se pudo leer el archivo. Intenta con otro.") }
+            return
         }
+        descartarCapturaNueva()
+        _uiState.update { it.copy(nombreArchivo = nombre, rutaImagen = ruta, errorArchivo = null, errorGeneral = null) }
     }
 
     /** Foto entregada por ScannerScreen. */

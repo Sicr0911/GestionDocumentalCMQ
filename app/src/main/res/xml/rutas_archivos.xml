@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Única carpeta privada que FileProvider puede compartir con la app de cámara -->
+<!--
+    Carpetas privadas que FileProvider puede compartir, siempre con permiso temporal:
+    capturas/ con la app de cámara (escritura) y archivos/ con el visor de PDF o imágenes (lectura).
+-->
 <paths>
     <files-path name="capturas" path="capturas/" />
+    <files-path name="archivos" path="archivos/" />
 </paths>

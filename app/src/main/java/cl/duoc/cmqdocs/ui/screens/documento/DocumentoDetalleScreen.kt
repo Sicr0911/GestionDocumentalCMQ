@@ -22,9 +22,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import cl.duoc.cmqdocs.data.archivos.AlmacenArchivos
+import cl.duoc.cmqdocs.viewmodel.TiposArchivo
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import cl.duoc.cmqdocs.ui.components.ProtegerPantalla
 import cl.duoc.cmqdocs.data.model.Documento
 import cl.duoc.cmqdocs.ui.components.BarraSuperior
 import cl.duoc.cmqdocs.ui.components.CampoFormulario
@@ -45,6 +49,9 @@ fun DocumentoDetalleScreen(
     viewModel: DocumentoViewModel = viewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    // Datos personales: sin capturas de pantalla ni vista previa en apps recientes.
+    ProtegerPantalla()
 
     LaunchedEffect(documentoId) { viewModel.cargar(documentoId, recienCreado) }
 
@@ -78,6 +85,26 @@ fun DocumentoDetalleScreen(
                 MensajeAnimado(state.mensaje, state.mensajeEsError)
 
                 DatosDocumento(documento)
+
+                // Archivo adjunto guardado en el teléfono: se abre con el visor y queda en la auditoría.
+                val ruta = documento.rutaImagen
+                if (ruta != null) {
+                    Button(
+                        onClick = {
+                            if (AlmacenArchivos.abrir(context, ruta, documento.nombreArchivo)) {
+                                viewModel.registrarApertura()
+                            } else {
+                                viewModel.avisarNoSePudoAbrir()
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Abrir archivo") }
+                } else {
+                    Text(
+                        "Documento de demostración: el archivo original no está en este teléfono.",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
 
                 // Al aprobar o rechazar, estas acciones dejan de aplicar y salen con animación.
                 AnimatedVisibility(visible = state.mostrarValidacion) {
@@ -185,7 +212,8 @@ private fun DatosDocumento(documento: Documento) {
                 )
             }
             documento.observacion?.let { Text("Observación: $it") }
-            documento.rutaImagen?.let { ImagenDocumento(it) }
+            // Vista previa solo para imágenes; los PDF se abren con el botón "Abrir archivo".
+            documento.rutaImagen?.takeIf { TiposArchivo.esImagen(documento.nombreArchivo) }?.let { ImagenDocumento(it) }
         }
     }
 }

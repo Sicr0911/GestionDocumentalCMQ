@@ -1,8 +1,5 @@
 package cl.duoc.cmqdocs.ui.screens.documento
 
-import android.content.Context
-import android.net.Uri
-import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
@@ -23,11 +20,13 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import cl.duoc.cmqdocs.data.archivos.AlmacenArchivos
 import cl.duoc.cmqdocs.data.model.TipoDocumento
 import cl.duoc.cmqdocs.ui.components.BarraSuperior
 import cl.duoc.cmqdocs.ui.components.BotonPrincipal
@@ -37,6 +36,8 @@ import cl.duoc.cmqdocs.ui.components.PantallaMensaje
 import cl.duoc.cmqdocs.ui.components.SelectorOpciones
 import cl.duoc.cmqdocs.ui.components.TextoErrorAnimado
 import cl.duoc.cmqdocs.viewmodel.SubirDocumentoViewModel
+import cl.duoc.cmqdocs.viewmodel.TiposArchivo
+import kotlinx.coroutines.launch
 
 /**
  * Formulario de carga. El ViewModel lo entrega Navigation.kt porque se comparte con ScannerScreen.
@@ -60,8 +61,17 @@ fun SubirDocumentoScreen(
     }
 
     // Selector de archivos del sistema: no requiere permisos de almacenamiento.
+    // Se valida formato y tamaño, y luego se copia a la carpeta privada para poder abrirlo después.
+    val scope = rememberCoroutineScope()
     val selectorArchivo = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        uri?.let { viewModel.onArchivoSeleccionado(nombreDeArchivo(context, it)) }
+        if (uri != null) {
+            val datos = AlmacenArchivos.leerDatos(context, uri)
+            if (viewModel.onArchivoElegido(datos.nombre, datos.tamanoBytes)) {
+                scope.launch {
+                    viewModel.onArchivoCopiado(datos.nombre, AlmacenArchivos.copiar(context, uri, datos.nombre))
+                }
+            }
+        }
     }
 
     val titulo = if (state.esEdicion) "Editar documento" else "Cargar documento"
@@ -137,10 +147,20 @@ fun SubirDocumentoScreen(
                     TextButton(onClick = viewModel::quitarArchivo) { Text("Quitar") }
                 }
             }
-            // Resultado del recurso nativo: la foto se ve dentro del formulario.
+            // Vista previa: las imágenes se ven dentro del formulario; un PDF se puede abrir con el visor.
             val ruta = state.rutaImagen
+            val nombre = state.nombreArchivo.orEmpty()
             AnimatedVisibility(visible = ruta != null) {
-                if (ruta != null) ImagenDocumento(ruta)
+                if (ruta != null) {
+                    if (TiposArchivo.esImagen(nombre)) {
+                        ImagenDocumento(ruta)
+                    } else {
+                        OutlinedButton(
+                            onClick = { AlmacenArchivos.abrir(context, ruta, nombre) },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("Ver PDF adjunto") }
+                    }
+                }
             }
             TextoErrorAnimado(state.errorArchivo)
             TextoErrorAnimado(state.errorGeneral)
@@ -159,15 +179,4 @@ fun SubirDocumentoScreen(
             }
         }
     }
-}
-
-/** Obtiene el nombre visible del archivo elegido (por ejemplo "certificado.pdf"). */
-private fun nombreDeArchivo(context: Context, uri: Uri): String {
-    context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
-        if (cursor.moveToFirst()) {
-            val indice = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-            if (indice >= 0) return cursor.getString(indice)
-        }
-    }
-    return uri.lastPathSegment ?: "archivo"
 }
