@@ -1,0 +1,14 @@
+Solo incidentes (0)
+Inicio de sesión
+Ingreso a la app móvil
+Elena Muñoz (ficticio) · 2026-11-28 21:15:21
+Cierre de sesión
+Cierre automático por inactividad (5 min)
+Elena Muñoz (ficticio) · 2026-11-28 21:12:14
+Inicio de sesión
+Ingreso a la app móvil
+Elena Muñoz (ficticio) · 2026-11-28 21:05:23
+Apertura / descarga de archivo
+Ana Pérez (ficticio) · 2026-11-28 21:03:20
+Consulta
+Ana Pérez (ficticio) · 2026-11-28 21:02:23

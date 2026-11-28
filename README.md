@@ -68,13 +68,31 @@ simulado (`USE_FAKE_API = true`) hasta que exista el backend institucional.
 Pide el permiso `CAMERA` en tiempo de ejecución; si se rechaza, explica la consecuencia y ofrece alternativas.
 La foto queda en el almacenamiento privado de la app y se muestra en el formulario y en el detalle del documento.
 
+## Archivos adjuntos
+Los PDF, JPG y PNG elegidos con el selector se validan (formato y máximo 10 MB) y se copian al almacenamiento
+privado de la app (`filesDir/archivos`). Desde el detalle, **Abrir archivo** los abre con el visor del teléfono
+mediante `FileProvider` (permiso de solo lectura temporal). Cada apertura queda en la auditoría como
+"Apertura / descarga de archivo".
+
+## Avisos y notificaciones
+El inicio muestra los avisos del usuario: documentos **rechazados**, **vencidos**, **por vencer** (30 días) y,
+para quien valida, **pendientes de validación**. También se envían como notificación del sistema; en Android 13+
+se pide el permiso `POST_NOTIFICATIONS` en tiempo de ejecución. Con la pantalla bloqueada, el contenido queda oculto.
+Los avisos se calculan al iniciar sesión (no hay revisión en segundo plano).
+
+## Seguridad de la sesión
+- **Cierre por inactividad:** tras 5 minutos sin tocar la pantalla la sesión se cierra, queda en la auditoría y el
+  login explica el motivo.
+- **Sin capturas de pantalla** (`FLAG_SECURE`) en funcionarios, expediente, documento, pendientes y auditoría.
+- Bloqueo tras 5 intentos fallidos y token solo en memoria.
+
 ## Limitaciones conocidas del MVP
 - La base local no está cifrada; en producción debería cifrarse (por ejemplo, con SQLCipher).
 - Los documentos no se sincronizan con SharePoint: esa integración es la siguiente etapa.
-- De los archivos elegidos con el selector solo se guarda el nombre; la vista previa existe para fotos de la cámara.
+- Los documentos de demostración precargados no tienen archivo real en el teléfono.
 
 ## Pruebas
-Ejecutar con `gradlew testDebugUnitTest` (51 pruebas locales, sin emulador).
+Ejecutar con `gradlew testDebugUnitTest` (81 pruebas locales, sin emulador).
 
 | Clase | Qué prueba |
 |---|---|
@@ -82,6 +100,9 @@ Ejecutar con `gradlew testDebugUnitTest` (51 pruebas locales, sin emulador).
 | `PermisosTest` | Qué puede hacer cada perfil |
 | `PlazosTest` | Días hábiles, feriados, fines de semana y validación del plazo (1 a 60) |
 | `FeriadoRepositoryTest` | **Mockito**: simula `FeriadosApiService` para probar éxito, sin conexión y error 404 sin usar Internet |
+| `AvisosTest` | Avisos de rechazados, vencidos y por vencer (bordes de 0 y 30 días), orden por urgencia y pendientes |
+| `TiposArchivoTest` | Tipo MIME, vista previa y tamaño máximo (borde exacto de 10 MB) |
+| `InactividadTest` | Regla de 5 minutos (bordes) y **Mockito** sobre `AuthRepository`: cierre y registro en auditoría |
 
 ## Versión release firmada
 1. Crear/seleccionar el keystore **fuera del repositorio** (Build → Generate Signed Bundle / APK → APK → release),
@@ -91,6 +112,6 @@ Ejecutar con `gradlew testDebugUnitTest` (51 pruebas locales, sin emulador).
 4. Instalar: `adb install app-release.apk` (si hay una versión debug instalada, desinstalarla antes: la firma es distinta).
 
 `*.jks`, `*.keystore`, `keystore.properties` y los APK están en `.gitignore`: **no se suben a GitHub**.
-Versión actual: `versionCode 1`, `versionName 1.0`. Evidencia de la entrega en [docs/EVIDENCIA_EA3.md](docs/EVIDENCIA_EA3.md).
+Versión actual: `versionCode 2`, `versionName 1.1`. Evidencia de la entrega en [docs/EVIDENCIA_EA3.md](docs/EVIDENCIA_EA3.md).
 
 Para conectar un backend real: en `app/build.gradle.kts` cambiar `API_BASE_URL` y poner `USE_FAKE_API` en `false`.

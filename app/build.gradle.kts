@@ -16,8 +16,8 @@ android {
         applicationId = "cl.duoc.cmqdocs"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
 
         // URL del backend. Mientras no exista, USE_FAKE_API = true usa datos ficticios en memoria.
         buildConfigField("String", "API_BASE_URL", "\"https://api.ejemplo.invalid/\"")

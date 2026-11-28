@@ -1,5 +1,9 @@
 # Evidencia EA3 y Semana 15: CMQ Docs
 
+> **Documento completo con capturas:** [Evidencia_CMQDocs_EA3.docx](Evidencia_CMQDocs_EA3.docx). Este archivo
+> resume la versión 1.0. Las mejoras de la versión 1.1 (notificaciones, archivos adjuntos, cierre por inactividad
+> y bloqueo de capturas) y sus capturas están en el Word y en [evidencia/v1.1/](evidencia/v1.1/).
+
 Proyecto DSY1105, Gestión documental móvil para la Corporación Municipal de Quilpué, Área Salud. Todos los datos son ficticios.
 Fecha de verificación: 28/11/2026, emulador Pixel 8 con Android 17.
 
