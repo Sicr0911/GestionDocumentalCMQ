@@ -25,6 +25,27 @@ class AuthRepository(
     val usuarioActual: Usuario?
         get() = _sesion.value?.usuario
 
+    /** Momento (ms) del último toque del usuario. Lo actualiza MainActivity. */
+    @Volatile
+    private var ultimaActividadMs: Long = 0L
+
+    private val _cierrePorInactividad = MutableStateFlow(false)
+    /** true si la última sesión terminó por inactividad; el login lo informa al usuario. */
+    val cierrePorInactividad: StateFlow<Boolean> = _cierrePorInactividad.asStateFlow()
+
+    fun registrarActividad(ahoraMs: Long = System.currentTimeMillis()) {
+        ultimaActividadMs = ahoraMs
+    }
+
+    /** Cierra la sesión si superó el tiempo de inactividad. Devuelve true si la cerró. */
+    suspend fun cerrarSiInactivo(ahoraMs: Long = System.currentTimeMillis()): Boolean {
+        if (_sesion.value == null) return false
+        if (!ReglaInactividad.expirada(ultimaActividadMs, ahoraMs)) return false
+        logout("Cierre automático por inactividad (5 min)")
+        _cierrePorInactividad.value = true
+        return true
+    }
+
     /** Header Authorization para las llamadas protegidas. */
     fun encabezadoAutorizacion(): String =
         _sesion.value?.let { "Bearer ${it.token}" }
@@ -43,14 +64,16 @@ class AuthRepository(
             return Result.failure(error)
         }
         _sesion.value = Sesion(respuesta.token, respuesta.usuario)
+        registrarActividad()
+        _cierrePorInactividad.value = false
         auditoriaRepository.registrar(respuesta.usuario.nombre, AccionAuditoria.INICIO_SESION, "Ingreso a la app móvil")
         return Result.success(respuesta.usuario)
     }
 
-    suspend fun logout() {
+    suspend fun logout(detalle: String = "Cierre de sesión") {
         val usuario = usuarioActual
         if (usuario != null) {
-            auditoriaRepository.registrar(usuario.nombre, AccionAuditoria.CIERRE_SESION, "Cierre de sesión")
+            auditoriaRepository.registrar(usuario.nombre, AccionAuditoria.CIERRE_SESION, detalle)
             llamarApi { api.logout(encabezadoAutorizacion()) }
         }
         // La sesión se borra aunque el servidor no responda.

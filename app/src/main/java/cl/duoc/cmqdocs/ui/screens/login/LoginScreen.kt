@@ -28,6 +28,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import cl.duoc.cmqdocs.ui.components.AvisoDatosFicticios
 import cl.duoc.cmqdocs.ui.components.BotonPrincipal
 import cl.duoc.cmqdocs.ui.components.CampoFormulario
+import cl.duoc.cmqdocs.ui.components.MensajeAnimado
 import cl.duoc.cmqdocs.ui.components.TextoErrorAnimado
 import cl.duoc.cmqdocs.viewmodel.LoginViewModel
 
@@ -60,6 +61,13 @@ fun LoginScreen(
             "Usa tu cuenta institucional. El acceso queda registrado.",
             style = MaterialTheme.typography.bodyMedium
         )
+        val porInactividad by viewModel.cierrePorInactividad.collectAsStateWithLifecycle()
+        if (porInactividad) {
+            MensajeAnimado(
+                "Tu sesión se cerró tras 5 minutos sin uso, para proteger los datos. Ingresa nuevamente.",
+                esError = true
+            )
+        }
 
         CampoFormulario(
             valor = state.correo,

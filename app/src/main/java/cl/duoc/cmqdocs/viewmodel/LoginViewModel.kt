@@ -27,6 +27,9 @@ class LoginViewModel(
     private val _uiState = MutableStateFlow(LoginUiState())
     val uiState: StateFlow<LoginUiState> = _uiState.asStateFlow()
 
+    /** true si se llegó al login porque la sesión anterior se cerró por inactividad. */
+    val cierrePorInactividad: StateFlow<Boolean> = authRepository.cierrePorInactividad
+
     fun onCorreoChange(valor: String) {
         _uiState.update { it.copy(correo = valor, errorCorreo = null, errorGeneral = null) }
     }

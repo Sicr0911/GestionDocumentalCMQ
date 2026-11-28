@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import cl.duoc.cmqdocs.ui.components.ProtegerPantalla
 import cl.duoc.cmqdocs.data.model.Funcionario
 import cl.duoc.cmqdocs.ui.components.AvisoSinConexion
 import cl.duoc.cmqdocs.ui.components.BarraSuperior
@@ -41,6 +42,8 @@ fun ExpedienteScreen(
     viewModel: ExpedienteViewModel = viewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    // Datos personales: sin capturas de pantalla ni vista previa en apps recientes.
+    ProtegerPantalla()
 
     LaunchedEffect(funcionarioId) { viewModel.cargar(funcionarioId) }
 

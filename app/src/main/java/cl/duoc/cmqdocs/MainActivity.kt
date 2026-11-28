@@ -9,15 +9,36 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import cl.duoc.cmqdocs.data.repository.RepositoryProvider
 import cl.duoc.cmqdocs.ui.AppNavigation
 import cl.duoc.cmqdocs.ui.theme.CMQDocsTheme
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
-/** Solo inicia la composición; la app vive en ui/, viewmodel/ y data/. */
+/** Inicia la composición y vigila la inactividad de la sesión; la app vive en ui/, viewmodel/ y data/. */
 class MainActivity : ComponentActivity() {
+
+    private val authRepository get() = RepositoryProvider.authRepository
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Íconos de la barra de estado legibles en tema claro y oscuro
         enableEdgeToEdge()
+
+        // Mientras la app está visible se revisa cada 15 s si la sesión superó el tiempo de inactividad.
+        // Al volver desde segundo plano también se revisa de inmediato.
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                while (true) {
+                    authRepository.cerrarSiInactivo()
+                    delay(15_000)
+                }
+            }
+        }
+
         setContent {
             CMQDocsTheme {
                 Surface(
@@ -31,5 +52,11 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    /** Cualquier toque o tecla cuenta como actividad del usuario. */
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        authRepository.registrarActividad()
     }
 }
