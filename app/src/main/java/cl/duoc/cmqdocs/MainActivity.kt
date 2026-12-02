@@ -8,12 +8,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import cl.duoc.cmqdocs.data.repository.RepositoryProvider
 import cl.duoc.cmqdocs.ui.AppNavigation
+import cl.duoc.cmqdocs.ui.components.LocalRegistrarActividad
 import cl.duoc.cmqdocs.ui.theme.CMQDocsTheme
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -48,7 +50,10 @@ class MainActivity : ComponentActivity() {
                         .safeDrawingPadding(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    AppNavigation()
+                    // Los campos de texto también cuentan como actividad (ver CampoFormulario).
+                    CompositionLocalProvider(LocalRegistrarActividad provides { authRepository.registrarActividad() }) {
+                        AppNavigation()
+                    }
                 }
             }
         }

@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import cl.duoc.cmqdocs.ui.components.LocalRegistrarActividad
 import cl.duoc.cmqdocs.ui.components.ProtegerPantalla
 import cl.duoc.cmqdocs.ui.components.AvisoSinConexion
 import cl.duoc.cmqdocs.ui.components.BarraSuperior
@@ -37,6 +38,8 @@ fun FuncionariosScreen(
     // Datos personales: sin capturas de pantalla ni vista previa en apps recientes.
     ProtegerPantalla()
 
+    val registrarActividad = LocalRegistrarActividad.current
+
     Scaffold(topBar = { BarraSuperior("Funcionarios", onVolver) }) { padding ->
         Column(
             modifier = Modifier
@@ -46,7 +49,10 @@ fun FuncionariosScreen(
         ) {
             OutlinedTextField(
                 value = state.busqueda,
-                onValueChange = viewModel::onBusquedaChange,
+                onValueChange = {
+                    registrarActividad()
+                    viewModel.onBusquedaChange(it)
+                },
                 label = { Text("Buscar por nombre, RUT, cargo o centro") },
                 leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
                 singleLine = true,

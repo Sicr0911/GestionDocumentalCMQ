@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Mismo verde institucional que Verde40 en ui/theme/Color.kt -->
+    <color name="ic_launcher_fondo">#00696E</color>
+</resources>

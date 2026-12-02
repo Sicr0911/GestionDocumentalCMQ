@@ -17,7 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -34,9 +34,10 @@ import kotlinx.coroutines.withContext
 @Composable
 fun ImagenDocumento(ruta: String, modifier: Modifier = Modifier) {
     var cargando by remember(ruta) { mutableStateOf(true) }
+    var imagen by remember(ruta) { mutableStateOf<ImageBitmap?>(null) }
     // Leer el archivo es lento: se hace fuera del hilo principal para no congelar la pantalla.
-    val imagen by produceState<ImageBitmap?>(initialValue = null, ruta) {
-        value = withContext(Dispatchers.IO) { leerImagen(ruta) }
+    LaunchedEffect(ruta) {
+        imagen = withContext(Dispatchers.IO) { leerImagen(ruta) }
         cargando = false
     }
     val forma = RoundedCornerShape(12.dp)

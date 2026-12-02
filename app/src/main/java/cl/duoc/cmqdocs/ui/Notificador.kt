@@ -24,7 +24,6 @@ object Notificador {
 
     /** Se crea una vez al iniciar la app (CMQDocsApp). */
     fun crearCanal(context: Context) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val canal = NotificationChannel(CANAL, "Avisos de documentos", NotificationManager.IMPORTANCE_DEFAULT).apply {
             description = "Documentos rechazados, vencidos, por vencer y pendientes de validación"
         }

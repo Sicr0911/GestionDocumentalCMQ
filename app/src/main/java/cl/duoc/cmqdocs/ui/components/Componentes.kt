@@ -47,6 +47,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -60,6 +61,9 @@ import cl.duoc.cmqdocs.data.model.Funcionario
 import cl.duoc.cmqdocs.ui.theme.EstadoAprobado
 import cl.duoc.cmqdocs.ui.theme.EstadoPendiente
 import cl.duoc.cmqdocs.ui.theme.EstadoRechazado
+
+/** Acción que registra actividad del usuario (la entrega MainActivity). Por defecto no hace nada. */
+val LocalRegistrarActividad = staticCompositionLocalOf<() -> Unit> { {} }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -91,9 +95,15 @@ fun CampoFormulario(
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     visualTransformation: VisualTransformation = VisualTransformation.None
 ) {
+    // Escribir con el teclado (o dentro de un diálogo) no llega a Activity.onUserInteraction:
+    // se informa aquí para que el cierre por inactividad no corte a quien está escribiendo.
+    val registrarActividad = LocalRegistrarActividad.current
     OutlinedTextField(
         value = valor,
-        onValueChange = onValorChange,
+        onValueChange = {
+            registrarActividad()
+            onValorChange(it)
+        },
         label = { Text(etiqueta) },
         isError = error != null,
         // El error se comunica con color, ícono y texto; el texto cambia con una transición suave.

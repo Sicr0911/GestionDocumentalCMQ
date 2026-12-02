@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ícono de CMQ Docs: un documento con líneas de texto y un visto (documento validado). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Hoja con la esquina doblada (dentro de la zona segura de 66 dp) -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M38,28 L62,28 L72,38 L72,80 L38,80 Z" />
+    <path
+        android:fillColor="#B9E6E8"
+        android:pathData="M62,28 L62,38 L72,38 Z" />
+    <!-- Líneas de texto -->
+    <path
+        android:fillColor="#00696E"
+        android:pathData="M44,44 L62,44 L62,47 L44,47 Z M44,51 L66,51 L66,54 L44,54 Z M44,58 L60,58 L60,61 L44,61 Z" />
+    <!-- Visto de documento validado -->
+    <path
+        android:fillColor="#2E7D32"
+        android:pathData="M58,69 L62,73 L70,65 L72.5,67.5 L62,78 L55.5,71.5 Z" />
+</vector>
