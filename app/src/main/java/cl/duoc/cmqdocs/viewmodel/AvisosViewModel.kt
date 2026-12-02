@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import cl.duoc.cmqdocs.data.model.Documento
 import cl.duoc.cmqdocs.data.repository.AuthRepository
 import cl.duoc.cmqdocs.data.repository.DocumentoRepository
+import cl.duoc.cmqdocs.data.repository.FuncionarioRepository
 import cl.duoc.cmqdocs.data.repository.RepositoryProvider
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,6 +22,7 @@ import java.time.LocalDate
  */
 class AvisosViewModel(
     private val documentoRepository: DocumentoRepository = RepositoryProvider.documentoRepository,
+    private val funcionarioRepository: FuncionarioRepository = RepositoryProvider.funcionarioRepository,
     private val authRepository: AuthRepository = RepositoryProvider.authRepository
 ) : ViewModel() {
 
@@ -38,6 +40,9 @@ class AvisosViewModel(
             val pendientes: Flow<List<Documento>> =
                 if (usuario.rol.puedeValidar) documentoRepository.observarPendientes() else flowOf(emptyList())
             viewModelScope.launch {
+                // Los pendientes se cruzan con la tabla de funcionarios: hay que actualizarla primero
+                // (igual que PendientesViewModel); si no, solo se cuentan los funcionarios ya guardados.
+                if (usuario.rol.puedeValidar) funcionarioRepository.actualizarDesdeRed()
                 combine(propios, pendientes) { docs, porValidar ->
                     Avisos.deDocumentos(docs, LocalDate.now()) + listOfNotNull(Avisos.dePendientes(porValidar.size))
                 }.collect { _avisos.value = it }
