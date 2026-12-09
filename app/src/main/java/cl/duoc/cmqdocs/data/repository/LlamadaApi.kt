@@ -6,8 +6,12 @@ import retrofit2.HttpException
 import java.io.IOException
 import kotlin.coroutines.cancellation.CancellationException
 
-/** Falla por falta de red: es el único caso en que el Repository recurre a la base local. */
-class SinConexionException : Exception("Sin conexión. Revisa tu Wi-Fi o datos móviles.")
+/**
+ * No se pudo llegar al servidor: sin internet o con el backend apagado (la app no puede distinguirlo).
+ * Es el único caso en que el Repository recurre a la base local.
+ */
+class SinConexionException :
+    Exception("No se pudo conectar con el servidor. Revisa tu conexión o intenta más tarde.")
 
 /** El perfil no puede realizar la acción. Nunca se resuelve con datos locales. */
 class SinPermisoException : Exception("No tienes permiso para esta acción.")
