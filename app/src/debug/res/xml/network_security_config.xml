@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!--
-    Solo en la versión debug: permite HTTP hacia cualquier IP para probar el backend desde un
-    teléfono físico conectado a la misma Wi-Fi (cmq.apiUrl en local.properties).
-    La versión release usa la configuración de src/main, que solo exceptúa 10.0.2.2.
--->
-<network-security-config>
-    <base-config cleartextTrafficPermitted="true" />
-</network-security-config>

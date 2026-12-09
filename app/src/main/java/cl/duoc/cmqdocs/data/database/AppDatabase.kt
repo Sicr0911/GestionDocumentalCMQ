@@ -5,6 +5,7 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase
+import cl.duoc.cmqdocs.BuildConfig
 import cl.duoc.cmqdocs.data.dao.AuditoriaDao
 import cl.duoc.cmqdocs.data.dao.DocumentoDao
 import cl.duoc.cmqdocs.data.dao.FuncionarioDao
@@ -28,12 +29,19 @@ abstract class AppDatabase : RoomDatabase() {
         @Volatile
         private var instancia: AppDatabase? = null
 
+        /**
+         * Un archivo distinto para cada modo: la copia de los datos del servidor nunca se mezcla con
+         * los documentos de demostración del modo simulado (ni con los de la versión 1.1 ya instalada).
+         */
+        private fun nombreArchivo(): String =
+            if (BuildConfig.USE_FAKE_API) "cmq_docs.db" else "cmq_docs_backend.db"
+
         fun obtener(context: Context): AppDatabase =
             instancia ?: synchronized(this) {
                 instancia ?: Room.databaseBuilder(
                     context.applicationContext,
                     AppDatabase::class.java,
-                    "cmq_docs.db"
+                    nombreArchivo()
                 )
                     // MVP con datos ficticios: si cambia la versión, la base se reconstruye.
                     .fallbackToDestructiveMigration()

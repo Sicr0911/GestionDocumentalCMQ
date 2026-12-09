@@ -1,3 +1,4 @@
+import java.net.URI
 import java.util.Properties
 
 plugins {
@@ -8,6 +9,68 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+// Backend Spring Boot (repositorio cmqdocs-backend). 10.0.2.2 es el "localhost" del PC visto desde el
+// emulador. Se puede cambiar sin tocar este archivo, en local.properties (no se sube a Git):
+//   cmq.apiUrl=http://192.168.1.20:8080/api/   (teléfono físico: IP del PC en la misma Wi-Fi)
+//   cmq.usarApiFalsa=true                       (sin servidor: datos ficticios en memoria y en Room)
+val localProps = Properties().apply {
+    val archivo = rootProject.file("local.properties")
+    if (archivo.exists()) archivo.inputStream().use { load(it) }
+}
+val apiUrl: String = localProps.getProperty("cmq.apiUrl", "http://10.0.2.2:8080/api/")
+val usarApiFalsa: Boolean = localProps.getProperty("cmq.usarApiFalsa", "false").toBoolean()
+
+/**
+ * Android solo permite HTTPS. Genera res/xml/network_security_config.xml permitiendo HTTP únicamente
+ * hacia el emulador (10.0.2.2), localhost y el servidor de cmq.apiUrl si este usa http://.
+ * Así el APK debug y el release funcionan con el backend local sin abrir HTTP a cualquier sitio.
+ */
+abstract class GenerarConfigRed : DefaultTask() {
+    @get:Input
+    abstract val dominios: ListProperty<String>
+
+    @get:OutputDirectory
+    abstract val salida: DirectoryProperty
+
+    @TaskAction
+    fun generar() {
+        val entradas = dominios.get().joinToString("\n") {
+            "        <domain includeSubdomains=\"false\">$it</domain>"
+        }
+        val archivo = salida.get().file("xml/network_security_config.xml").asFile
+        archivo.parentFile.mkdirs()
+        archivo.writeText(
+            """
+            |<?xml version="1.0" encoding="utf-8"?>
+            |<!-- Generado por la tarea GenerarConfigRed (app/build.gradle.kts). No editar a mano. -->
+            |<network-security-config>
+            |    <base-config cleartextTrafficPermitted="false" />
+            |    <domain-config cleartextTrafficPermitted="true">
+            |$entradas
+            |    </domain-config>
+            |</network-security-config>
+            |""".trimMargin()
+        )
+    }
+}
+
+val dominiosHttp: List<String> = buildList {
+    add("10.0.2.2")
+    add("localhost")
+    val uri = URI(apiUrl)
+    if (uri.scheme == "http" && uri.host != null) add(uri.host)
+}.distinct()
+
+androidComponents {
+    onVariants { variant ->
+        val nombre = variant.name.replaceFirstChar { it.uppercase() }
+        val tarea = tasks.register<GenerarConfigRed>("generarConfigRed$nombre") {
+            dominios.set(dominiosHttp)
+        }
+        variant.sources.res?.addGeneratedSourceDirectory(tarea, GenerarConfigRed::salida)
+    }
+}
+
 android {
     namespace = "cl.duoc.cmqdocs"
     compileSdk = 35
@@ -16,19 +79,9 @@ android {
         applicationId = "cl.duoc.cmqdocs"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.1"
+        versionCode = 3
+        versionName = "1.2"
 
-        // Backend Spring Boot (repositorio cmqdocs-backend). 10.0.2.2 es el "localhost" del PC visto
-        // desde el emulador. Se puede cambiar sin tocar este archivo, en local.properties:
-        //   cmq.apiUrl=http://192.168.1.20:8080/api/   (teléfono físico: IP del PC en la misma Wi-Fi)
-        //   cmq.usarApiFalsa=true                       (vuelve a los datos ficticios en memoria)
-        val localProps = Properties().apply {
-            val archivo = rootProject.file("local.properties")
-            if (archivo.exists()) archivo.inputStream().use { load(it) }
-        }
-        val apiUrl = localProps.getProperty("cmq.apiUrl", "http://10.0.2.2:8080/api/")
-        val usarApiFalsa = localProps.getProperty("cmq.usarApiFalsa", "false").toBoolean()
         buildConfigField("String", "API_BASE_URL", "\"$apiUrl\"")
         buildConfigField("boolean", "USE_FAKE_API", "$usarApiFalsa")
         // API pública real (HTTPS, sin clave) usada por la pantalla "Feriados y plazos".

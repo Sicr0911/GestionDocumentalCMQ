@@ -85,8 +85,9 @@ Cómo ejecutarlo:
    - `cmq.apiUrl=http://192.168.1.20:8080/api/` → teléfono físico en la misma Wi-Fi (IP del PC).
    - `cmq.usarApiFalsa=true` → sin servidor: login y funcionarios simulados (`FakeApiService`) y documentos solo en Room.
 
-Android solo permite HTTPS: `res/xml/network_security_config.xml` exceptúa únicamente `10.0.2.2`, y la variante
-debug permite HTTP a cualquier IP para pruebas. Los errores del backend llegan como `{"codigo","mensaje"}` y la app
+Android solo permite HTTPS: la tarea `GenerarConfigRed` (`app/build.gradle.kts`) genera `network_security_config.xml`
+permitiendo HTTP solo hacia `10.0.2.2`, `localhost` y el servidor de `cmq.apiUrl`, tanto en debug como en el APK
+release firmado. Los errores del backend llegan como `{"codigo","mensaje"}` y la app
 muestra ese `mensaje` (por ejemplo "Correo o contraseña incorrectos" o la cuenta bloqueada, 423).
 
 ## Persistencia
@@ -147,5 +148,5 @@ Ejecutar con `gradlew testDebugUnitTest` (94 pruebas locales, sin emulador).
 4. Instalar: `adb install app-release.apk` (si hay una versión debug instalada, desinstalarla antes: la firma es distinta).
 
 `*.jks`, `*.keystore`, `keystore.properties` y los APK están en `.gitignore`: **no se suben a GitHub**.
-Versión actual: `versionCode 2`, `versionName 1.1`. Evidencia de la entrega en [docs/EVIDENCIA_EA3.md](docs/EVIDENCIA_EA3.md).
+Versión actual: `versionCode 3`, `versionName 1.2` (conectada al backend). La evidencia de la EA3 (v1.1) está en [docs/EVIDENCIA_EA3.md](docs/EVIDENCIA_EA3.md).
 
