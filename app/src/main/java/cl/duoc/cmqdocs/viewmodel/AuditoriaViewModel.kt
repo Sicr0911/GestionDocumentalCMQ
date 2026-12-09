@@ -19,6 +19,8 @@ data class AuditoriaUiState(
     val cargando: Boolean = true,
     val registros: List<RegistroAcceso> = emptyList(),
     val soloIncidentes: Boolean = false,
+    /** De dónde vienen los registros (servidor o este teléfono); null = solo registro local. */
+    val origen: String? = null,
     val error: String? = null
 ) {
     val visibles: List<RegistroAcceso>
@@ -42,10 +44,25 @@ class AuditoriaViewModel(
                 _uiState.update { it.copy(cargando = false, error = "No tienes permiso para esta acción.") }
                 return@launch
             }
+            // Con backend se muestra el registro del servidor (todos los dispositivos).
+            if (auditoriaRepository.hayServidor) {
+                val servidor = auditoriaRepository.obtenerDelServidor().getOrNull()
+                if (servidor != null) {
+                    _uiState.update { it.copy(cargando = false, registros = servidor, origen = ORIGEN_SERVIDOR) }
+                    return@launch
+                }
+                _uiState.update { it.copy(origen = ORIGEN_LOCAL_SIN_RED) }
+            }
+            // Sin backend, o si el servidor no responde: registro guardado en este teléfono.
             auditoriaRepository.observarRegistros().collect { lista ->
                 _uiState.update { it.copy(cargando = false, registros = lista) }
             }
         }
+    }
+
+    private companion object {
+        const val ORIGEN_SERVIDOR = "Registro del servidor: incluye los accesos desde todos los dispositivos."
+        const val ORIGEN_LOCAL_SIN_RED = "Sin conexión con el servidor: se muestra el registro de este teléfono."
     }
 
     fun onSoloIncidentesChange(valor: Boolean) {

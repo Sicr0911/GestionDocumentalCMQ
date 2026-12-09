@@ -5,18 +5,38 @@ import cl.duoc.cmqdocs.data.database.AuditoriaEntity
 import cl.duoc.cmqdocs.data.database.aModelo
 import cl.duoc.cmqdocs.data.model.AccionAuditoria
 import cl.duoc.cmqdocs.data.model.RegistroAcceso
+import cl.duoc.cmqdocs.data.network.BackendApiService
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
-/** Trazabilidad: cada acción relevante queda guardada en SQLite. */
-class AuditoriaRepository(private val auditoriaDao: AuditoriaDao) {
+/**
+ * Trazabilidad: cada acción relevante queda guardada en SQLite (registro de este teléfono).
+ * Con backend, el perfil TI consulta además el registro del servidor, que reúne todos los dispositivos.
+ */
+class AuditoriaRepository(
+    private val auditoriaDao: AuditoriaDao,
+    private val backend: BackendApiService? = null,
+    /** Entrega el header Authorization de la sesión activa (lo aporta AuthRepository). */
+    private val encabezado: () -> String = { "" }
+) {
 
     private val formato = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
 
+    /** true si existe un registro en el servidor que consultar. */
+    val hayServidor: Boolean get() = backend != null
+
     fun observarRegistros(): Flow<List<RegistroAcceso>> =
         auditoriaDao.observarTodos().map { lista -> lista.map { it.aModelo() } }
+
+    /** Registro del servidor, del más reciente al más antiguo. */
+    suspend fun obtenerDelServidor(): Result<List<RegistroAcceso>> {
+        val api = backend ?: return Result.failure(IllegalStateException("Sin backend"))
+        return llamarApi { api.getAuditoria(encabezado()) }.map { pagina ->
+            pagina.contenido.map { RegistroAcceso(it.id.toInt(), it.fechaHora, it.usuario, it.accion, it.detalle) }
+        }
+    }
 
     suspend fun registrar(usuario: String, accion: AccionAuditoria, detalle: String) {
         auditoriaDao.insertar(

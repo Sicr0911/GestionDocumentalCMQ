@@ -3,6 +3,7 @@ package cl.duoc.cmqdocs.data.repository
 import android.content.Context
 import cl.duoc.cmqdocs.data.database.AppDatabase
 import cl.duoc.cmqdocs.data.network.RetrofitClient
+import java.io.File
 
 /**
  * Crea una sola instancia de cada repositorio para toda la app.
@@ -18,15 +19,26 @@ object RepositoryProvider {
     }
 
     private val api by lazy { RetrofitClient.crear(appContext) }
+    /** null con la API simulada (USE_FAKE_API = true): documentos y auditoría quedan solo en Room. */
+    private val backend by lazy { RetrofitClient.crearBackend() }
     private val database by lazy { AppDatabase.obtener(appContext) }
 
-    val auditoriaRepository by lazy { AuditoriaRepository(database.auditoriaDao()) }
-    val authRepository by lazy { AuthRepository(api, auditoriaRepository) }
+    val auditoriaRepository: AuditoriaRepository by lazy {
+        AuditoriaRepository(database.auditoriaDao(), backend) { authRepository.encabezadoAutorizacion() }
+    }
+    val authRepository: AuthRepository by lazy { AuthRepository(api, auditoriaRepository) }
     val funcionarioRepository by lazy {
         FuncionarioRepository(api, database.funcionarioDao(), authRepository, auditoriaRepository)
     }
     val feriadoRepository by lazy { FeriadoRepository(RetrofitClient.feriadosApi) }
     val documentoRepository by lazy {
-        DocumentoRepository(database.documentoDao(), funcionarioRepository, authRepository, auditoriaRepository)
+        DocumentoRepository(
+            database.documentoDao(),
+            funcionarioRepository,
+            authRepository,
+            auditoriaRepository,
+            backend,
+            File(appContext.filesDir, "archivos")
+        )
     }
 }

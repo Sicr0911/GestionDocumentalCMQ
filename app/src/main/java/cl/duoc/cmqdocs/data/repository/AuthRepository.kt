@@ -74,7 +74,7 @@ class AuthRepository(
         val usuario = usuarioActual
         if (usuario != null) {
             auditoriaRepository.registrar(usuario.nombre, AccionAuditoria.CIERRE_SESION, detalle)
-            llamarApi { api.logout(encabezadoAutorizacion()) }
+            llamarApi { api.logout(encabezadoAutorizacion(), detalle) }
         }
         // La sesión se borra aunque el servidor no responda.
         _sesion.value = null

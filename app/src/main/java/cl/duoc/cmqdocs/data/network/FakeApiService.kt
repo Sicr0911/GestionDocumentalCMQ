@@ -60,7 +60,7 @@ class FakeApiService(private val context: Context) : ApiService {
         return LoginResponse(token, cuenta.usuario)
     }
 
-    override suspend fun logout(token: String): Response<Unit> {
+    override suspend fun logout(token: String, motivo: String?): Response<Unit> {
         tokens.remove(token.removePrefix("Bearer "))
         return Response.success(Unit)
     }

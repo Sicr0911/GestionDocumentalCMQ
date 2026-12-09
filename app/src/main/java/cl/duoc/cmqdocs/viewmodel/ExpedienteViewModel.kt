@@ -65,6 +65,8 @@ class ExpedienteViewModel(
                 return@launch
             }
             _uiState.update { it.copy(funcionario = respuesta.datos, desdeCache = respuesta.desdeCache) }
+            // Con backend trae los documentos del servidor; sin red se muestran los guardados en Room.
+            if (!respuesta.desdeCache) documentoRepository.actualizarDeFuncionario(id)
             // Queda observando Room: cualquier cambio en los documentos actualiza la pantalla.
             documentoRepository.observarDeFuncionario(id).collect { lista ->
                 _uiState.update { it.copy(cargando = false, documentos = lista) }

@@ -3,16 +3,21 @@ package cl.duoc.cmqdocs.data.database
 import android.content.ContentValues
 import android.database.sqlite.SQLiteDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase
+import cl.duoc.cmqdocs.BuildConfig
 import cl.duoc.cmqdocs.data.model.EstadoDocumento.APROBADO
 import cl.duoc.cmqdocs.data.model.EstadoDocumento.PENDIENTE
 import cl.duoc.cmqdocs.data.model.EstadoDocumento.RECHAZADO
 import cl.duoc.cmqdocs.data.model.TipoDocumento
 import java.time.LocalDate
 
-/** Documentos FICTICIOS que se insertan una sola vez, cuando se crea la base de datos. */
+/**
+ * Documentos FICTICIOS que se insertan una sola vez, cuando se crea la base de datos.
+ * Solo con la API simulada: con el backend real los documentos vienen del servidor.
+ */
 object DatosIniciales {
 
     fun insertar(db: SupportSQLiteDatabase) {
+        if (!BuildConfig.USE_FAKE_API) return
         val hoy = LocalDate.now()
         listOf(
             DocumentoEntity(0, 1, "Contrato indefinido 2019", TipoDocumento.CONTRATO, APROBADO, "contrato_2019.pdf", "2019-03-01", "Bruno Soto (ficticio)", null, null, null),
