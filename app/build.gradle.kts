@@ -19,9 +19,18 @@ android {
         versionCode = 2
         versionName = "1.1"
 
-        // URL del backend. Mientras no exista, USE_FAKE_API = true usa datos ficticios en memoria.
-        buildConfigField("String", "API_BASE_URL", "\"https://api.ejemplo.invalid/\"")
-        buildConfigField("boolean", "USE_FAKE_API", "true")
+        // Backend Spring Boot (repositorio cmqdocs-backend). 10.0.2.2 es el "localhost" del PC visto
+        // desde el emulador. Se puede cambiar sin tocar este archivo, en local.properties:
+        //   cmq.apiUrl=http://192.168.1.20:8080/api/   (teléfono físico: IP del PC en la misma Wi-Fi)
+        //   cmq.usarApiFalsa=true                       (vuelve a los datos ficticios en memoria)
+        val localProps = Properties().apply {
+            val archivo = rootProject.file("local.properties")
+            if (archivo.exists()) archivo.inputStream().use { load(it) }
+        }
+        val apiUrl = localProps.getProperty("cmq.apiUrl", "http://10.0.2.2:8080/api/")
+        val usarApiFalsa = localProps.getProperty("cmq.usarApiFalsa", "false").toBoolean()
+        buildConfigField("String", "API_BASE_URL", "\"$apiUrl\"")
+        buildConfigField("boolean", "USE_FAKE_API", "$usarApiFalsa")
         // API pública real (HTTPS, sin clave) usada por la pantalla "Feriados y plazos".
         buildConfigField("String", "FERIADOS_BASE_URL", "\"https://date.nager.at/api/v3/\"")
     }

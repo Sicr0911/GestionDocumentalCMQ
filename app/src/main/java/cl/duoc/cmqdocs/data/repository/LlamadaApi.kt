@@ -1,6 +1,7 @@
 package cl.duoc.cmqdocs.data.repository
 
 import cl.duoc.cmqdocs.data.network.ApiException
+import com.google.gson.JsonParser
 import retrofit2.HttpException
 import java.io.IOException
 import kotlin.coroutines.cancellation.CancellationException
@@ -29,16 +30,31 @@ suspend fun <T> llamarApi(bloque: suspend () -> T): Result<T> =
     } catch (e: ApiException) {
         Result.failure(if (e.codigo == 403) SinPermisoException() else Exception(e.message))
     } catch (e: HttpException) {
-        Result.failure(if (e.code() == 403) SinPermisoException() else Exception(mensajePorCodigo(e.code())))
+        val cuerpo = runCatching { e.response()?.errorBody()?.string() }.getOrNull()
+        Result.failure(if (e.code() == 403) SinPermisoException() else Exception(mensajeDeError(e.code(), cuerpo)))
     } catch (e: IOException) {
         Result.failure(SinConexionException())
     } catch (e: Exception) {
         Result.failure(Exception("Ocurrió un error inesperado. Intenta nuevamente."))
     }
 
+/**
+ * Mensaje para el usuario ante un error HTTP del backend.
+ * El backend responde siempre {"codigo", "mensaje", ...}: si trae "mensaje" se muestra ese texto
+ * (por ejemplo "Correo o contraseña incorrectos" en un 401 del login). Si no, uno según el código.
+ */
+internal fun mensajeDeError(codigo: Int, cuerpo: String?): String =
+    mensajeDelServidor(cuerpo) ?: mensajePorCodigo(codigo)
+
+private fun mensajeDelServidor(cuerpo: String?): String? =
+    runCatching {
+        JsonParser.parseString(cuerpo.orEmpty()).asJsonObject.get("mensaje")?.asString
+    }.getOrNull()?.takeIf { it.isNotBlank() }
+
 private fun mensajePorCodigo(codigo: Int): String = when (codigo) {
     401 -> "Tu sesión expiró. Inicia sesión nuevamente."
     404 -> "No se encontró la información solicitada."
     409 -> "La información ya existe o fue modificada por otra persona."
+    423 -> "Cuenta bloqueada temporalmente por intentos fallidos. Contacta a TI."
     else -> "Error del servidor ($codigo). Intenta más tarde."
 }

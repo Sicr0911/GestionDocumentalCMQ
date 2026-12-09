@@ -32,7 +32,7 @@ cl.duoc.cmqdocs/
 │   ├── dao/          FuncionarioDao, DocumentoDao, AuditoriaDao (consultas Room)
 │   ├── database/     AppDatabase, tablas (Entidades) y DatosIniciales
 │   ├── model/        Usuario, Funcionario, Documento, RegistroAcceso, Sesion, Feriado
-│   ├── network/      ApiService, FeriadosApiService, RetrofitClient, FakeApiService (backend simulado)
+│   ├── network/      ApiService, FeriadosApiService, RetrofitClient, FakeApiService (backend simulado, opcional)
 │   └── repository/   Auth, Funcionario, Documento, Auditoria, Feriado + RepositoryProvider
 ├── ui/
 │   ├── Navigation.kt
@@ -55,8 +55,24 @@ La pantalla **Feriados y plazos** (menú principal, todos los perfiles) consume 
 | Estados | Cargando / Datos / Error con botón **Reintentar** |
 
 Con los feriados recibidos, la app calcula el vencimiento de un plazo en días hábiles (sin sábados, domingos ni
-feriados), útil para fijar fechas de entrega de documentos. El login y los funcionarios siguen usando el backend
-simulado (`USE_FAKE_API = true`) hasta que exista el backend institucional.
+feriados), útil para fijar fechas de entrega de documentos.
+
+## Backend (Spring Boot)
+El login y los funcionarios vienen del backend [cmqdocs-backend](https://github.com/TomasZamora10/cmqdocs-backend)
+(Java 17 + Spring Boot, H2). Endpoints usados por la app: `POST auth/login`, `POST auth/logout`,
+`GET funcionarios` y `GET funcionarios/{id}`, con el header `Authorization: Bearer <token>`.
+
+1. Levantar el backend: abrir `cmqdocs-backend` en IntelliJ y ejecutar **CmqDocsBackend**, o `mvn spring-boot:run`.
+   Comprobar en el navegador: <http://localhost:8080/api/salud>.
+2. Ejecutar la app en el emulador: usa `http://10.0.2.2:8080/api/` (el `localhost` del PC visto desde el emulador).
+3. Opcional, en `local.properties` (no se sube a Git):
+   - `cmq.apiUrl=http://192.168.1.20:8080/api/` → teléfono físico en la misma Wi-Fi (IP del PC).
+   - `cmq.usarApiFalsa=true` → vuelve al backend simulado en memoria (`FakeApiService`), sin servidor.
+
+Android solo permite HTTPS: `res/xml/network_security_config.xml` exceptúa únicamente `10.0.2.2`, y la variante
+debug permite HTTP a cualquier IP para pruebas. Los errores del backend llegan como `{"codigo","mensaje"}` y la app
+muestra ese `mensaje` (por ejemplo "Correo o contraseña incorrectos" o la cuenta bloqueada, 423).
+Si el servidor no responde, la app sigue funcionando con los datos guardados en Room.
 
 ## Persistencia
 - **Documentos y auditoría:** se guardan en Room/SQLite y sobreviven al cierre de la app y de la sesión.
@@ -92,7 +108,7 @@ Los avisos se calculan al iniciar sesión (no hay revisión en segundo plano).
 - Los documentos de demostración precargados no tienen archivo real en el teléfono.
 
 ## Pruebas
-Ejecutar con `gradlew testDebugUnitTest` (81 pruebas locales, sin emulador).
+Ejecutar con `gradlew testDebugUnitTest` (86 pruebas locales, sin emulador).
 
 | Clase | Qué prueba |
 |---|---|
@@ -103,6 +119,7 @@ Ejecutar con `gradlew testDebugUnitTest` (81 pruebas locales, sin emulador).
 | `AvisosTest` | Avisos de rechazados, vencidos y por vencer (bordes de 0 y 30 días), orden por urgencia y pendientes |
 | `TiposArchivoTest` | Tipo MIME, vista previa y tamaño máximo (borde exacto de 10 MB) |
 | `InactividadTest` | Regla de 5 minutos (bordes) y **Mockito** sobre `AuthRepository`: cierre y registro en auditoría |
+| `MensajeErrorTest` | Mensaje que ve el usuario ante un error HTTP del backend (401, 423, 404, cuerpo no JSON) |
 
 ## Versión release firmada
 1. Crear/seleccionar el keystore **fuera del repositorio** (Build → Generate Signed Bundle / APK → APK → release),
@@ -114,4 +131,3 @@ Ejecutar con `gradlew testDebugUnitTest` (81 pruebas locales, sin emulador).
 `*.jks`, `*.keystore`, `keystore.properties` y los APK están en `.gitignore`: **no se suben a GitHub**.
 Versión actual: `versionCode 2`, `versionName 1.1`. Evidencia de la entrega en [docs/EVIDENCIA_EA3.md](docs/EVIDENCIA_EA3.md).
 
-Para conectar un backend real: en `app/build.gradle.kts` cambiar `API_BASE_URL` y poner `USE_FAKE_API` en `false`.
