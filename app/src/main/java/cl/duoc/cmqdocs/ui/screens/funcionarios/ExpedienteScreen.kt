@@ -3,15 +3,15 @@ package cl.duoc.cmqdocs.ui.screens.funcionarios
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.Card
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -19,17 +19,22 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import cl.duoc.cmqdocs.ui.components.ProtegerPantalla
 import cl.duoc.cmqdocs.data.model.Funcionario
 import cl.duoc.cmqdocs.ui.components.AvisoSinConexion
 import cl.duoc.cmqdocs.ui.components.BarraSuperior
+import cl.duoc.cmqdocs.ui.components.FilaDato
+import cl.duoc.cmqdocs.ui.components.Iniciales
 import cl.duoc.cmqdocs.ui.components.PantallaCarga
 import cl.duoc.cmqdocs.ui.components.PantallaMensaje
+import cl.duoc.cmqdocs.ui.components.ProtegerPantalla
+import cl.duoc.cmqdocs.ui.components.Tarjeta
 import cl.duoc.cmqdocs.ui.components.TarjetaDocumento
+import cl.duoc.cmqdocs.ui.components.TituloSeccion
 import cl.duoc.cmqdocs.viewmodel.ExpedienteViewModel
 
 /** Expediente del funcionario: datos laborales, resumen y lista de documentos. */
@@ -70,16 +75,20 @@ fun ExpedienteScreen(
                     .fillMaxSize()
                     .padding(padding),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
-                contentPadding = PaddingValues(16.dp)
+                // Espacio inferior para que el botón flotante no tape el último documento.
+                contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 96.dp)
             ) {
                 if (state.desdeCache) item { AvisoSinConexion() }
                 item { DatosFuncionario(funcionario) }
                 item {
-                    Text(
-                        "Documentos (${state.documentos.size}) · ${state.pendientes} pendientes · " +
-                            "${state.porVencer} por vencer · ${state.vencidos} vencidos",
-                        style = MaterialTheme.typography.titleSmall
-                    )
+                    Column(Modifier.padding(top = 8.dp)) {
+                        TituloSeccion("Documentos (${state.documentos.size})")
+                        Text(
+                            "${state.pendientes} pendientes · ${state.porVencer} por vencer · ${state.vencidos} vencidos",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
                 if (state.documentos.isEmpty()) {
                     item { Text("Este expediente aún no tiene documentos.") }
@@ -95,18 +104,23 @@ fun ExpedienteScreen(
 
 @Composable
 private fun DatosFuncionario(funcionario: Funcionario) {
-    Card(modifier = Modifier.fillMaxWidth()) {
+    Tarjeta {
         Column(
             modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Text(funcionario.nombre, style = MaterialTheme.typography.titleLarge)
-            Text("RUT: ${funcionario.rut}")
-            Text("Cargo: ${funcionario.cargo}")
-            Text("Profesión: ${funcionario.profesion}")
-            Text("Centro: ${funcionario.centroSalud}")
-            Text("Contrato: ${funcionario.tipoContrato.etiqueta} · ingreso ${funcionario.fechaIngreso}")
-            Text("Situación: ${if (funcionario.activo) "Activo" else "Inactivo"}")
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Iniciales(funcionario.nombre)
+                Text(funcionario.nombre, style = MaterialTheme.typography.titleLarge)
+            }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            FilaDato("RUT", funcionario.rut)
+            FilaDato("Cargo", funcionario.cargo)
+            FilaDato("Profesión", funcionario.profesion)
+            FilaDato("Centro", funcionario.centroSalud)
+            FilaDato("Contrato", funcionario.tipoContrato.etiqueta)
+            FilaDato("Ingreso", funcionario.fechaIngreso)
+            FilaDato("Situación", if (funcionario.activo) "Activo" else "Inactivo")
         }
     }
 }

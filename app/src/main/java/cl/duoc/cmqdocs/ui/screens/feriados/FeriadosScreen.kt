@@ -9,8 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -18,6 +16,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -29,6 +28,8 @@ import cl.duoc.cmqdocs.ui.components.BarraSuperior
 import cl.duoc.cmqdocs.ui.components.CampoFormulario
 import cl.duoc.cmqdocs.ui.components.PantallaCarga
 import cl.duoc.cmqdocs.ui.components.PantallaMensaje
+import cl.duoc.cmqdocs.ui.components.Tarjeta
+import cl.duoc.cmqdocs.ui.components.TituloSeccion
 import cl.duoc.cmqdocs.viewmodel.FeriadosUiState
 import cl.duoc.cmqdocs.viewmodel.FeriadosViewModel
 import java.time.LocalDate
@@ -74,15 +75,13 @@ private fun ContenidoFeriados(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
-            ) {
+            Tarjeta(modifier = Modifier.padding(top = 16.dp)) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Calcular plazo de entrega", style = MaterialTheme.typography.titleMedium)
                     Text(
                         "Desde hoy, ${state.hoy.format(formatoLargo)}. No cuenta sábados, domingos ni feriados.",
-                        style = MaterialTheme.typography.bodySmall
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     CampoFormulario(
                         valor = state.diasTexto,
@@ -104,23 +103,25 @@ private fun ContenidoFeriados(
         }
         state.proximo?.let { proximo ->
             item {
-                Text(
-                    "Próximo feriado: ${proximo.localName} (${LocalDate.parse(proximo.date).format(formatoLargo)})",
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold
-                )
+                Tarjeta {
+                    Column(Modifier.padding(16.dp)) {
+                        TituloSeccion("Próximo feriado")
+                        Text(proximo.localName, style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            LocalDate.parse(proximo.date).format(formatoLargo),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                }
             }
         }
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    "Feriados nacionales ${state.hoy.year}",
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(top = 12.dp)
-                )
+                TituloSeccion("Feriados nacionales ${state.hoy.year}")
                 TextButton(onClick = onRecargar) { Text("Recargar") }
             }
         }
@@ -131,6 +132,7 @@ private fun ContenidoFeriados(
             Text(
                 "Fuente: date.nager.at (API pública).",
                 style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(vertical = 16.dp)
             )
         }
@@ -147,6 +149,6 @@ private fun FilaFeriado(feriado: Feriado, pasado: Boolean) {
             style = MaterialTheme.typography.bodySmall,
             color = color
         )
-        HorizontalDivider(Modifier.padding(top = 8.dp))
+        HorizontalDivider(Modifier.padding(top = 12.dp), color = MaterialTheme.colorScheme.outlineVariant)
     }
 }

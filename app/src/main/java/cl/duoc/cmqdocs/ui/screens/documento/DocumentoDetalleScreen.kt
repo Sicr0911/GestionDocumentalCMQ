@@ -10,11 +10,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -23,21 +21,26 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import cl.duoc.cmqdocs.data.archivos.AlmacenArchivos
-import cl.duoc.cmqdocs.viewmodel.TiposArchivo
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import cl.duoc.cmqdocs.ui.components.ProtegerPantalla
+import cl.duoc.cmqdocs.data.archivos.AlmacenArchivos
 import cl.duoc.cmqdocs.data.model.Documento
 import cl.duoc.cmqdocs.ui.components.BarraSuperior
+import cl.duoc.cmqdocs.ui.components.BotonPrincipal
+import cl.duoc.cmqdocs.ui.components.BotonSecundario
 import cl.duoc.cmqdocs.ui.components.CampoFormulario
 import cl.duoc.cmqdocs.ui.components.EstadoChip
+import cl.duoc.cmqdocs.ui.components.FilaDato
 import cl.duoc.cmqdocs.ui.components.ImagenDocumento
 import cl.duoc.cmqdocs.ui.components.MensajeAnimado
 import cl.duoc.cmqdocs.ui.components.PantallaCarga
 import cl.duoc.cmqdocs.ui.components.PantallaMensaje
+import cl.duoc.cmqdocs.ui.components.ProtegerPantalla
+import cl.duoc.cmqdocs.ui.components.Tarjeta
+import cl.duoc.cmqdocs.ui.components.TituloSeccion
 import cl.duoc.cmqdocs.viewmodel.DocumentoViewModel
+import cl.duoc.cmqdocs.viewmodel.TiposArchivo
 import kotlinx.coroutines.delay
 
 @Composable
@@ -89,16 +92,16 @@ fun DocumentoDetalleScreen(
                 // Archivo adjunto guardado en el teléfono: se abre con el visor y queda en la auditoría.
                 val ruta = documento.rutaImagen
                 if (ruta != null) {
-                    Button(
+                    BotonPrincipal(
+                        texto = "Abrir archivo",
                         onClick = {
                             if (AlmacenArchivos.abrir(context, ruta, documento.nombreArchivo)) {
                                 viewModel.registrarApertura()
                             } else {
                                 viewModel.avisarNoSePudoAbrir()
                             }
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    ) { Text("Abrir archivo") }
+                        }
+                    )
                 } else {
                     Text(
                         "Documento de demostración: el archivo original no está en este teléfono.",
@@ -109,37 +112,42 @@ fun DocumentoDetalleScreen(
                 // Al aprobar o rechazar, estas acciones dejan de aplicar y salen con animación.
                 AnimatedVisibility(visible = state.mostrarValidacion) {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text("Validación", style = MaterialTheme.typography.titleMedium)
+                        TituloSeccion("Validación")
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-                            OutlinedButton(
+                            BotonSecundario(
+                                texto = "Rechazar",
                                 onClick = viewModel::abrirRechazo,
-                                enabled = !state.procesando,
+                                habilitado = !state.procesando,
+                                peligro = true,
                                 modifier = Modifier.weight(1f)
-                            ) { Text("Rechazar") }
-                            Button(
+                            )
+                            BotonPrincipal(
+                                texto = "Aprobar",
                                 onClick = viewModel::aprobar,
-                                enabled = !state.procesando,
+                                habilitado = !state.procesando,
                                 modifier = Modifier.weight(1f)
-                            ) { Text("Aprobar") }
+                            )
                         }
                     }
                 }
 
                 AnimatedVisibility(visible = state.puedeGestionar) {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text("Gestión", style = MaterialTheme.typography.titleMedium)
+                        TituloSeccion("Gestión")
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-                            OutlinedButton(
+                            BotonSecundario(
+                                texto = "Eliminar",
                                 onClick = viewModel::pedirEliminar,
-                                enabled = !state.procesando,
-                                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                                habilitado = !state.procesando,
+                                peligro = true,
                                 modifier = Modifier.weight(1f)
-                            ) { Text("Eliminar") }
-                            OutlinedButton(
+                            )
+                            BotonSecundario(
+                                texto = "Editar",
                                 onClick = { onEditar(documento.id) },
-                                enabled = !state.procesando,
+                                habilitado = !state.procesando,
                                 modifier = Modifier.weight(1f)
-                            ) { Text("Editar") }
+                            )
                         }
                     }
                 }
@@ -194,24 +202,22 @@ fun DocumentoDetalleScreen(
 
 @Composable
 private fun DatosDocumento(documento: Documento) {
-    Card(modifier = Modifier.fillMaxWidth()) {
+    Tarjeta {
         Column(
             modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Text(documento.titulo, style = MaterialTheme.typography.titleLarge)
             EstadoChip(documento.estado)
-            Text("Tipo: ${documento.tipo.etiqueta}")
-            Text("Archivo: ${documento.nombreArchivo}")
-            Text("Fecha de carga: ${documento.fechaCarga}")
-            Text("Cargado por: ${documento.cargadoPor}")
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            FilaDato("Tipo", documento.tipo.etiqueta)
+            FilaDato("Archivo", documento.nombreArchivo)
+            FilaDato("Fecha de carga", documento.fechaCarga)
+            FilaDato("Cargado por", documento.cargadoPor)
             documento.fechaVencimiento?.let {
-                Text(
-                    "Vencimiento: $it" + if (documento.estaVencido()) " (vencido)" else "",
-                    color = if (documento.estaVencido()) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
-                )
+                FilaDato("Vencimiento", it + if (documento.estaVencido()) " (vencido)" else "", destacarError = documento.estaVencido())
             }
-            documento.observacion?.let { Text("Observación: $it") }
+            documento.observacion?.let { FilaDato("Observación", it) }
             // Vista previa solo para imágenes; los PDF se abren con el botón "Abrir archivo".
             documento.rutaImagen?.takeIf { TiposArchivo.esImagen(documento.nombreArchivo) }?.let { ImagenDocumento(it) }
         }

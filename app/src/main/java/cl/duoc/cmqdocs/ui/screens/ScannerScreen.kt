@@ -14,13 +14,10 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,7 +32,9 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import cl.duoc.cmqdocs.ui.components.BarraSuperior
 import cl.duoc.cmqdocs.ui.components.BotonPrincipal
+import cl.duoc.cmqdocs.ui.components.BotonSecundario
 import cl.duoc.cmqdocs.ui.components.ImagenDocumento
+import cl.duoc.cmqdocs.ui.components.Tarjeta
 import cl.duoc.cmqdocs.ui.components.TextoErrorAnimado
 import java.io.File
 import java.time.LocalDateTime
@@ -124,7 +123,7 @@ fun ScannerScreen(
 
             // Permiso rechazado: se explica la consecuencia y se ofrecen alternativas.
             AnimatedVisibility(visible = permisoRechazado) {
-                Card(modifier = Modifier.fillMaxWidth()) {
+                Tarjeta {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Sin permiso de cámara", style = MaterialTheme.typography.titleSmall)
                         Text(
@@ -132,15 +131,15 @@ fun ScannerScreen(
                                 "o vuelve al formulario y adjunta un archivo existente.",
                             style = MaterialTheme.typography.bodyMedium
                         )
-                        OutlinedButton(
+                        BotonSecundario(
+                            texto = "Abrir Ajustes",
                             onClick = {
                                 context.startActivity(
                                     Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
                                         .setData(Uri.fromParts("package", context.packageName, null))
                                 )
-                            },
-                            modifier = Modifier.fillMaxWidth()
-                        ) { Text("Abrir Ajustes") }
+                            }
+                        )
                     }
                 }
             }
@@ -156,9 +155,7 @@ fun ScannerScreen(
                     texto = "Usar esta captura",
                     onClick = { onUsarCaptura(File(ruta).name, ruta) }
                 )
-                OutlinedButton(onClick = tomarFoto, modifier = Modifier.fillMaxWidth()) {
-                    Text("Tomar otra")
-                }
+                BotonSecundario("Tomar otra", tomarFoto)
             } else {
                 BotonPrincipal(texto = "Abrir cámara", onClick = tomarFoto)
             }

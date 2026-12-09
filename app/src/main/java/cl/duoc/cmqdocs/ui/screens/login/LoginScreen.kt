@@ -17,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -29,7 +30,9 @@ import cl.duoc.cmqdocs.ui.components.AvisoDatosFicticios
 import cl.duoc.cmqdocs.ui.components.BotonPrincipal
 import cl.duoc.cmqdocs.ui.components.CampoFormulario
 import cl.duoc.cmqdocs.ui.components.MensajeAnimado
+import cl.duoc.cmqdocs.ui.components.Tarjeta
 import cl.duoc.cmqdocs.ui.components.TextoErrorAnimado
+import cl.duoc.cmqdocs.ui.components.TituloSeccion
 import cl.duoc.cmqdocs.viewmodel.LoginViewModel
 
 @Composable
@@ -56,10 +59,18 @@ fun LoginScreen(
             .padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
+        Text(
+            "CMQ Docs",
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(top = 24.dp)
+        )
         Text("Iniciar sesión", style = MaterialTheme.typography.headlineSmall)
         Text(
             "Usa tu cuenta institucional. El acceso queda registrado.",
-            style = MaterialTheme.typography.bodyMedium
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(bottom = 16.dp)
         )
         val porInactividad by viewModel.cierrePorInactividad.collectAsStateWithLifecycle()
         if (porInactividad) {
@@ -84,7 +95,7 @@ fun LoginScreen(
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
             visualTransformation = if (verClave) VisualTransformation.None else PasswordVisualTransformation()
         )
-        TextButton(onClick = { verClave = !verClave }) {
+        TextButton(onClick = { verClave = !verClave }, modifier = Modifier.align(Alignment.End)) {
             Text(if (verClave) "Ocultar contraseña" else "Mostrar contraseña")
         }
 
@@ -96,11 +107,14 @@ fun LoginScreen(
             cargando = state.cargando
         )
 
-        AvisoDatosFicticios(modifier = Modifier.padding(top = 16.dp))
-        Text(
-            "Cuentas de prueba (clave Demo1234): funcionario@demo.test, administrativo@demo.test, " +
-                "jefatura@demo.test, rrhh@demo.test, ti@demo.test",
-            style = MaterialTheme.typography.bodySmall
-        )
+        Tarjeta(modifier = Modifier.padding(top = 24.dp)) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                TituloSeccion("Cuentas de prueba (clave Demo1234)")
+                listOf("funcionario", "administrativo", "jefatura", "rrhh", "ti").forEach {
+                    Text("$it@demo.test", style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        }
+        AvisoDatosFicticios(modifier = Modifier.padding(top = 8.dp))
     }
 }

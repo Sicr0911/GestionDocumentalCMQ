@@ -13,10 +13,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import cl.duoc.cmqdocs.ui.components.ProtegerPantalla
 import cl.duoc.cmqdocs.ui.components.BarraSuperior
 import cl.duoc.cmqdocs.ui.components.PantallaCarga
 import cl.duoc.cmqdocs.ui.components.PantallaMensaje
+import cl.duoc.cmqdocs.ui.components.ProtegerPantalla
 import cl.duoc.cmqdocs.ui.components.TarjetaDocumento
 import cl.duoc.cmqdocs.viewmodel.PendientesViewModel
 
@@ -35,7 +35,7 @@ fun PendientesScreen(
         when {
             state.cargando -> PantallaCarga(Modifier.padding(padding))
             error != null -> PantallaMensaje(error, Modifier.padding(padding))
-            state.documentos.isEmpty() -> PantallaMensaje("No hay documentos pendientes. ¡Todo al día!", Modifier.padding(padding))
+            state.documentos.isEmpty() -> PantallaMensaje("No hay documentos pendientes.", Modifier.padding(padding))
             else -> LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()

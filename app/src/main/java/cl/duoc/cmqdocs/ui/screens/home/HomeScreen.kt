@@ -8,25 +8,23 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Done
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -44,11 +42,16 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import cl.duoc.cmqdocs.data.model.Usuario
 import cl.duoc.cmqdocs.ui.Notificador
-import cl.duoc.cmqdocs.viewmodel.Aviso
-import cl.duoc.cmqdocs.viewmodel.AvisosViewModel
 import cl.duoc.cmqdocs.ui.components.AvisoDatosFicticios
 import cl.duoc.cmqdocs.ui.components.BarraSuperior
+import cl.duoc.cmqdocs.ui.components.FlechaDetalle
+import cl.duoc.cmqdocs.ui.components.Iniciales
 import cl.duoc.cmqdocs.ui.components.PantallaCarga
+import cl.duoc.cmqdocs.ui.components.Tarjeta
+import cl.duoc.cmqdocs.ui.components.TituloSeccion
+import cl.duoc.cmqdocs.ui.theme.coloresAtencion
+import cl.duoc.cmqdocs.viewmodel.Aviso
+import cl.duoc.cmqdocs.viewmodel.AvisosViewModel
 
 /**
  * Menú principal. Solo muestra las opciones que el perfil del usuario tiene permitidas
@@ -101,14 +104,23 @@ fun HomeScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text("Hola, ${usuario.nombre}", style = MaterialTheme.typography.headlineSmall)
-            Text("Perfil: ${rol.etiqueta}", style = MaterialTheme.typography.bodyMedium)
-            AvisoDatosFicticios()
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Iniciales(usuario.nombre)
+                Column {
+                    Text(usuario.nombre, style = MaterialTheme.typography.titleLarge)
+                    Text(
+                        rol.etiqueta,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
 
             if (avisos.isNotEmpty()) {
                 TarjetaAvisos(avisos, conPermiso)
             }
 
+            TituloSeccion("Menú principal", Modifier.padding(top = 8.dp))
             usuario.funcionarioId?.let { id ->
                 OpcionMenu(Icons.Filled.Person, "Mi expediente", "Revisa tus documentos y su estado") { onMiExpediente(id) }
             }
@@ -122,10 +134,11 @@ fun HomeScreen(
                 OpcionMenu(Icons.Filled.Done, "Pendientes de validación", "Aprueba o rechaza documentos recibidos", onPendientes)
             }
             if (rol.puedeVerAuditoria) {
-                OpcionMenu(Icons.Filled.Warning, "Auditoría de accesos", "Trazabilidad e intentos de acceso sospechosos", onAuditoria)
+                OpcionMenu(Icons.AutoMirrored.Filled.List, "Auditoría de accesos", "Trazabilidad e intentos de acceso sospechosos", onAuditoria)
             }
             OpcionMenu(Icons.Filled.DateRange, "Feriados y plazos", "Feriados de Chile y cálculo de días hábiles", onFeriados)
             OpcionMenu(Icons.Filled.AccountCircle, "Mi cuenta", "Datos de tu perfil y cierre de sesión", onCuenta)
+            AvisoDatosFicticios(Modifier.padding(top = 8.dp))
         }
     }
 }
@@ -133,19 +146,17 @@ fun HomeScreen(
 /** Avisos que requieren atención: rechazados, vencidos, por vencer y pendientes de validación. */
 @Composable
 private fun TarjetaAvisos(avisos: List<Aviso>, conPermiso: Boolean) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
-        modifier = Modifier.fillMaxWidth()
-    ) {
+    Tarjeta {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(Icons.Filled.Notifications, contentDescription = null)
+                Icon(Icons.Filled.Notifications, contentDescription = null, tint = coloresAtencion().contenido)
                 Text("Avisos (${avisos.size})", style = MaterialTheme.typography.titleMedium)
             }
             avisos.forEach { aviso ->
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 Column {
                     Text(aviso.titulo, style = MaterialTheme.typography.labelLarge)
-                    Text(aviso.mensaje, style = MaterialTheme.typography.bodySmall)
+                    Text(aviso.mensaje, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             if (!conPermiso) {
@@ -165,18 +176,24 @@ private fun OpcionMenu(
     descripcion: String,
     onClick: () -> Unit
 ) {
-    Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+    Tarjeta(onClick = onClick) {
         Row(
             modifier = Modifier.padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Icon(icono, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            Surface(
+                color = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                shape = MaterialTheme.shapes.small
+            ) {
+                Icon(icono, contentDescription = null, modifier = Modifier.padding(8.dp))
+            }
             Column(modifier = Modifier.weight(1f)) {
                 Text(titulo, style = MaterialTheme.typography.titleMedium)
-                Text(descripcion, style = MaterialTheme.typography.bodySmall)
+                Text(descripcion, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
+            FlechaDetalle()
         }
     }
 }

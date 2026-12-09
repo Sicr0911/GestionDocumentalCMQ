@@ -9,7 +9,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Card
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
@@ -21,12 +22,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import cl.duoc.cmqdocs.ui.components.ProtegerPantalla
 import cl.duoc.cmqdocs.data.model.AccionAuditoria
 import cl.duoc.cmqdocs.data.model.RegistroAcceso
 import cl.duoc.cmqdocs.ui.components.BarraSuperior
+import cl.duoc.cmqdocs.ui.components.Etiqueta
 import cl.duoc.cmqdocs.ui.components.PantallaCarga
 import cl.duoc.cmqdocs.ui.components.PantallaMensaje
+import cl.duoc.cmqdocs.ui.components.ProtegerPantalla
+import cl.duoc.cmqdocs.ui.components.Tarjeta
+import cl.duoc.cmqdocs.ui.theme.coloresError
 import cl.duoc.cmqdocs.viewmodel.AuditoriaViewModel
 
 @Composable
@@ -73,15 +77,19 @@ fun AuditoriaScreen(
 private fun FilaRegistro(registro: RegistroAcceso) {
     val esIncidente = registro.accion == AccionAuditoria.INTENTO_FALLIDO ||
         registro.accion == AccionAuditoria.ACCESO_DENEGADO
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                (if (esIncidente) "⚠ " else "") + registro.accion.etiqueta,
-                style = MaterialTheme.typography.titleSmall,
-                color = if (esIncidente) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
-            )
+    Tarjeta {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (esIncidente) {
+                Etiqueta(registro.accion.etiqueta, Icons.Filled.Warning, coloresError())
+            } else {
+                Text(registro.accion.etiqueta, style = MaterialTheme.typography.titleSmall)
+            }
             Text(registro.detalle, style = MaterialTheme.typography.bodyMedium)
-            Text("${registro.usuario} · ${registro.fechaHora}", style = MaterialTheme.typography.bodySmall)
+            Text(
+                "${registro.usuario} · ${registro.fechaHora}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }

@@ -102,3 +102,18 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.mockito.kotlin)
 }
+
+// Al ejecutar las pruebas, la terminal lista cada una (PASSED / FAILED / SKIPPED) y un resumen final.
+tasks.withType<Test>().configureEach {
+    testLogging {
+        events("passed", "failed", "skipped")
+    }
+    afterSuite(KotlinClosure2<TestDescriptor, TestResult, Unit>({ suite, resultado ->
+        if (suite.parent == null) {
+            println(
+                "\nTOTAL: ${resultado.testCount} pruebas | OK: ${resultado.successfulTestCount} | " +
+                    "FALLAS: ${resultado.failedTestCount} | OMITIDAS: ${resultado.skippedTestCount}"
+            )
+        }
+    }))
+}

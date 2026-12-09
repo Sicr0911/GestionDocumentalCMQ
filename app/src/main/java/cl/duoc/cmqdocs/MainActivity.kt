@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.MaterialTheme
@@ -44,15 +45,14 @@ class MainActivity : ComponentActivity() {
         setContent {
             CMQDocsTheme {
                 Surface(
-                    // safeDrawingPadding: el contenido no queda bajo la barra de estado ni bajo el teclado
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .safeDrawingPadding(),
+                    modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
                     // Los campos de texto también cuentan como actividad (ver CampoFormulario).
                     CompositionLocalProvider(LocalRegistrarActividad provides { authRepository.registrarActividad() }) {
-                        AppNavigation()
+                        // safeDrawingPadding: el contenido no queda bajo la barra de estado ni bajo el teclado,
+                        // pero el color de fondo sí cubre toda la ventana.
+                        Box(Modifier.safeDrawingPadding()) { AppNavigation() }
                     }
                 }
             }

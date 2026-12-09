@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -30,11 +29,13 @@ import cl.duoc.cmqdocs.data.archivos.AlmacenArchivos
 import cl.duoc.cmqdocs.data.model.TipoDocumento
 import cl.duoc.cmqdocs.ui.components.BarraSuperior
 import cl.duoc.cmqdocs.ui.components.BotonPrincipal
+import cl.duoc.cmqdocs.ui.components.BotonSecundario
 import cl.duoc.cmqdocs.ui.components.CampoFormulario
 import cl.duoc.cmqdocs.ui.components.ImagenDocumento
 import cl.duoc.cmqdocs.ui.components.PantallaMensaje
 import cl.duoc.cmqdocs.ui.components.SelectorOpciones
 import cl.duoc.cmqdocs.ui.components.TextoErrorAnimado
+import cl.duoc.cmqdocs.ui.components.TituloSeccion
 import cl.duoc.cmqdocs.viewmodel.SubirDocumentoViewModel
 import cl.duoc.cmqdocs.viewmodel.TiposArchivo
 import kotlinx.coroutines.launch
@@ -133,13 +134,14 @@ fun SubirDocumentoScreen(
                 )
             }
 
-            Text("Archivo", style = MaterialTheme.typography.titleSmall)
+            TituloSeccion("Archivo")
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-                OutlinedButton(
+                BotonSecundario(
+                    texto = "Elegir archivo",
                     onClick = { selectorArchivo.launch(arrayOf("application/pdf", "image/jpeg", "image/png")) },
                     modifier = Modifier.weight(1f)
-                ) { Text("Elegir archivo") }
-                OutlinedButton(onClick = onEscanear, modifier = Modifier.weight(1f)) { Text("Usar cámara") }
+                )
+                BotonSecundario("Usar cámara", onEscanear, Modifier.weight(1f))
             }
             AnimatedVisibility(visible = state.nombreArchivo != null) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -155,10 +157,7 @@ fun SubirDocumentoScreen(
                     if (TiposArchivo.esImagen(nombre)) {
                         ImagenDocumento(ruta)
                     } else {
-                        OutlinedButton(
-                            onClick = { AlmacenArchivos.abrir(context, ruta, nombre) },
-                            modifier = Modifier.fillMaxWidth()
-                        ) { Text("Ver PDF adjunto") }
+                        BotonSecundario("Ver PDF adjunto", onClick = { AlmacenArchivos.abrir(context, ruta, nombre) })
                     }
                 }
             }
