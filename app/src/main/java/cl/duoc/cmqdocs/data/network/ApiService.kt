@@ -8,6 +8,7 @@ import retrofit2.http.GET
 import retrofit2.http.Header
 import retrofit2.http.POST
 import retrofit2.http.Path
+import retrofit2.http.Query
 
 /**
  * Endpoints del backend institucional: autenticación y datos de funcionarios.
@@ -19,8 +20,12 @@ interface ApiService {
     @POST("auth/login")
     suspend fun login(@Body body: LoginRequest): LoginResponse
 
+    /** [motivo] opcional queda en la auditoría del servidor, por ejemplo el cierre por inactividad. */
     @POST("auth/logout")
-    suspend fun logout(@Header("Authorization") token: String): Response<Unit>
+    suspend fun logout(
+        @Header("Authorization") token: String,
+        @Query("motivo") motivo: String?
+    ): Response<Unit>
 
     @GET("funcionarios")
     suspend fun getFuncionarios(@Header("Authorization") token: String): List<Funcionario>

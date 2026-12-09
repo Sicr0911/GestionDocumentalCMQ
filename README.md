@@ -32,7 +32,7 @@ cl.duoc.cmqdocs/
 │   ├── dao/          FuncionarioDao, DocumentoDao, AuditoriaDao (consultas Room)
 │   ├── database/     AppDatabase, tablas (Entidades) y DatosIniciales
 │   ├── model/        Usuario, Funcionario, Documento, RegistroAcceso, Sesion, Feriado
-│   ├── network/      ApiService, FeriadosApiService, RetrofitClient, FakeApiService (backend simulado, opcional)
+│   ├── network/      ApiService, BackendApiService, FeriadosApiService, RetrofitClient, FakeApiService (simulado, opcional)
 │   └── repository/   Auth, Funcionario, Documento, Auditoria, Feriado + RepositoryProvider
 ├── ui/
 │   ├── Navigation.kt
@@ -58,25 +58,42 @@ Con los feriados recibidos, la app calcula el vencimiento de un plazo en días h
 feriados), útil para fijar fechas de entrega de documentos.
 
 ## Backend (Spring Boot)
-El login y los funcionarios vienen del backend [cmqdocs-backend](https://github.com/TomasZamora10/cmqdocs-backend)
-(Java 17 + Spring Boot, H2). Endpoints usados por la app: `POST auth/login`, `POST auth/logout`,
-`GET funcionarios` y `GET funcionarios/{id}`, con el header `Authorization: Bearer <token>`.
+Los datos vienen del backend [cmqdocs-backend](https://github.com/TomasZamora10/cmqdocs-backend)
+(Java 17 + Spring Boot, H2). Todas las rutas protegidas llevan el header `Authorization: Bearer <token>`.
 
+| Interfaz Retrofit | Endpoints |
+|---|---|
+| `ApiService` | `POST auth/login`, `POST auth/logout?motivo=`, `GET funcionarios`, `GET funcionarios/{id}` |
+| `BackendApiService` | `GET/POST funcionarios/{id}/documentos` (carga multipart), `GET documentos/pendientes`, `GET/PUT/DELETE documentos/{id}`, `POST documentos/{id}/aprobar`, `POST documentos/{id}/rechazar`, `GET/POST documentos/{id}/archivo`, `GET auditoria` |
+
+Flujo de un documento: `Pantalla` → `ViewModel` → `DocumentoRepository` → `BackendApiService` (Retrofit) → API.
+Lo que responde el servidor se guarda en Room y la pantalla, que observa Room con `Flow`, se actualiza sola.
+- **Cargar / editar:** se envía el archivo real (multipart). El servidor valida duplicados, tamaño y que el contenido
+  corresponda al formato (un `.exe` renombrado a `.pdf` se rechaza).
+- **Abrir:** si el archivo no está en el teléfono, se descarga del servidor a la carpeta privada de la app.
+- **Sincronización:** al abrir el inicio y la bandeja se piden el expediente propio y los pendientes; un expediente
+  completo solo se pide al abrirlo (en el servidor cada consulta de expediente queda auditada).
+- **Sin conexión:** se muestran los datos guardados en Room; cargar, editar, validar o eliminar muestra un error y no
+  cambia nada, para que el teléfono nunca quede distinto al servidor.
+- **Auditoría (perfil TI):** muestra el registro del servidor, que incluye todos los dispositivos.
+
+Cómo ejecutarlo:
 1. Levantar el backend: abrir `cmqdocs-backend` en IntelliJ y ejecutar **CmqDocsBackend**, o `mvn spring-boot:run`.
    Comprobar en el navegador: <http://localhost:8080/api/salud>.
 2. Ejecutar la app en el emulador: usa `http://10.0.2.2:8080/api/` (el `localhost` del PC visto desde el emulador).
 3. Opcional, en `local.properties` (no se sube a Git):
    - `cmq.apiUrl=http://192.168.1.20:8080/api/` → teléfono físico en la misma Wi-Fi (IP del PC).
-   - `cmq.usarApiFalsa=true` → vuelve al backend simulado en memoria (`FakeApiService`), sin servidor.
+   - `cmq.usarApiFalsa=true` → sin servidor: login y funcionarios simulados (`FakeApiService`) y documentos solo en Room.
 
 Android solo permite HTTPS: `res/xml/network_security_config.xml` exceptúa únicamente `10.0.2.2`, y la variante
 debug permite HTTP a cualquier IP para pruebas. Los errores del backend llegan como `{"codigo","mensaje"}` y la app
 muestra ese `mensaje` (por ejemplo "Correo o contraseña incorrectos" o la cuenta bloqueada, 423).
-Si el servidor no responde, la app sigue funcionando con los datos guardados en Room.
 
 ## Persistencia
-- **Documentos y auditoría:** se guardan en Room/SQLite y sobreviven al cierre de la app y de la sesión.
-  CRUD en `DocumentoDao`; las pantallas observan los datos con `Flow`.
+- **Documentos:** con backend, Room guarda una copia de lo que respondió el servidor (para verlos sin conexión).
+  Sin backend (`cmq.usarApiFalsa=true`) se crean y modifican solo en Room. CRUD en `DocumentoDao`; las pantallas
+  observan los datos con `Flow`.
+- **Auditoría local:** cada acción también queda en Room/SQLite (registro de este teléfono).
 - **Funcionarios:** vienen de la API y se copian a Room. Sin conexión se muestra lo guardado, con un aviso.
 - **Inicio de sesión:** requiere conexión. El token vive solo en memoria.
 
@@ -108,7 +125,7 @@ Los avisos se calculan al iniciar sesión (no hay revisión en segundo plano).
 - Los documentos de demostración precargados no tienen archivo real en el teléfono.
 
 ## Pruebas
-Ejecutar con `gradlew testDebugUnitTest` (86 pruebas locales, sin emulador).
+Ejecutar con `gradlew testDebugUnitTest` (94 pruebas locales, sin emulador).
 
 | Clase | Qué prueba |
 |---|---|
@@ -120,6 +137,7 @@ Ejecutar con `gradlew testDebugUnitTest` (86 pruebas locales, sin emulador).
 | `TiposArchivoTest` | Tipo MIME, vista previa y tamaño máximo (borde exacto de 10 MB) |
 | `InactividadTest` | Regla de 5 minutos (bordes) y **Mockito** sobre `AuthRepository`: cierre y registro en auditoría |
 | `MensajeErrorTest` | Mensaje que ve el usuario ante un error HTTP del backend (401, 423, 404, cuerpo no JSON) |
+| `DocumentoBackendTest` | **Mockito** sobre el servidor y Room: aprobar guarda la respuesta del servidor; sin red o con 403 Room no cambia; la sincronización no recorre expedientes; conservación del archivo local |
 
 ## Versión release firmada
 1. Crear/seleccionar el keystore **fuera del repositorio** (Build → Generate Signed Bundle / APK → APK → release),

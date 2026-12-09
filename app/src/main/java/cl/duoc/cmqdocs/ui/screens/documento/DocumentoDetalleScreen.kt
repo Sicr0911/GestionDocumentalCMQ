@@ -104,7 +104,7 @@ fun DocumentoDetalleScreen(
                     )
                 } else {
                     Text(
-                        "Documento de demostración: el archivo original no está en este teléfono.",
+                        "El archivo original no está disponible en este teléfono.",
                         style = MaterialTheme.typography.bodySmall
                     )
                 }

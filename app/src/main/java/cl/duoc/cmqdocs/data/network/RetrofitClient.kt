@@ -55,4 +55,8 @@ object RetrofitClient {
         } else {
             retrofit.create(ApiService::class.java)
         }
+
+    /** Documentos y auditoría en el servidor. null con la API simulada: entonces se usa solo Room. */
+    fun crearBackend(): BackendApiService? =
+        if (BuildConfig.USE_FAKE_API) null else retrofit.create(BackendApiService::class.java)
 }
