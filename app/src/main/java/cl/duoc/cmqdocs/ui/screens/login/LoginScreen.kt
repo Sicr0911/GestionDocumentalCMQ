@@ -30,9 +30,7 @@ import cl.duoc.cmqdocs.ui.components.AvisoDatosFicticios
 import cl.duoc.cmqdocs.ui.components.BotonPrincipal
 import cl.duoc.cmqdocs.ui.components.CampoFormulario
 import cl.duoc.cmqdocs.ui.components.MensajeAnimado
-import cl.duoc.cmqdocs.ui.components.Tarjeta
 import cl.duoc.cmqdocs.ui.components.TextoErrorAnimado
-import cl.duoc.cmqdocs.ui.components.TituloSeccion
 import cl.duoc.cmqdocs.viewmodel.LoginViewModel
 
 @Composable
@@ -107,14 +105,8 @@ fun LoginScreen(
             cargando = state.cargando
         )
 
-        Tarjeta(modifier = Modifier.padding(top = 24.dp)) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                TituloSeccion("Cuentas de prueba (clave Demo1234)")
-                listOf("funcionario", "administrativo", "jefatura", "rrhh", "ti").forEach {
-                    Text("$it@demo.test", style = MaterialTheme.typography.bodySmall)
-                }
-            }
-        }
-        AvisoDatosFicticios(modifier = Modifier.padding(top = 8.dp))
+        // Las cuentas de prueba NO se muestran en la app: publicar credenciales en la pantalla de
+        // login sería una falla de seguridad. Están documentadas en el README.
+        AvisoDatosFicticios(modifier = Modifier.padding(top = 24.dp))
     }
 }
