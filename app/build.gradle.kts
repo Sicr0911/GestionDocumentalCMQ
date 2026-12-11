@@ -79,8 +79,8 @@ android {
         applicationId = "cl.duoc.cmqdocs"
         minSdk = 26
         targetSdk = 35
-        versionCode = 3
-        versionName = "1.2"
+        versionCode = 4
+        versionName = "1.3"
         // Pruebas de interfaz (app/src/androidTest): se ejecutan en el emulador.
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
