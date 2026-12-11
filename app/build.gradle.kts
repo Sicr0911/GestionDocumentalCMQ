@@ -81,6 +81,8 @@ android {
         targetSdk = 35
         versionCode = 3
         versionName = "1.2"
+        // Pruebas de interfaz (app/src/androidTest): se ejecutan en el emulador.
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         buildConfigField("String", "API_BASE_URL", "\"$apiUrl\"")
         buildConfigField("boolean", "USE_FAKE_API", "$usarApiFalsa")
@@ -170,6 +172,15 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.mockito.kotlin)
+
+    // Pruebas de interfaz con Compose (connectedDebugAndroidTest)
+    androidTestImplementation(platform(libs.androidx.compose.bom))
+    androidTestImplementation(libs.androidx.ui.test.junit4)
+    androidTestImplementation(libs.androidx.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+    // Espresso 3.7: la version que trae Compose falla en Android recientes (InputManager.getInstance).
+    androidTestImplementation(libs.androidx.espresso.core)
+    debugImplementation(libs.androidx.ui.test.manifest)
 }
 
 // Al ejecutar las pruebas, la terminal lista cada una (PASSED / FAILED / SKIPPED) y un resumen final.
