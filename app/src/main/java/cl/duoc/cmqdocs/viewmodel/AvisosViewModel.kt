@@ -7,6 +7,7 @@ import cl.duoc.cmqdocs.data.repository.AuthRepository
 import cl.duoc.cmqdocs.data.repository.DocumentoRepository
 import cl.duoc.cmqdocs.data.repository.RepositoryProvider
 import cl.duoc.cmqdocs.data.repository.SinConexionException
+import cl.duoc.cmqdocs.notificaciones.PreferenciasAvisos
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -22,7 +23,9 @@ import java.time.LocalDate
  */
 class AvisosViewModel(
     private val documentoRepository: DocumentoRepository = RepositoryProvider.documentoRepository,
-    private val authRepository: AuthRepository = RepositoryProvider.authRepository
+    private val authRepository: AuthRepository = RepositoryProvider.authRepository,
+    /** Avisos ya notificados (compartido con RevisionAvisosWorker para no repetirlos). */
+    private val preferencias: PreferenciasAvisos = RepositoryProvider.preferenciasAvisos
 ) : ViewModel() {
 
     private val _avisos = MutableStateFlow<List<Aviso>>(emptyList())
@@ -36,9 +39,6 @@ class AvisosViewModel(
     /** true mientras se actualiza al deslizar hacia abajo en el inicio. */
     val actualizando: StateFlow<Boolean> = _actualizando.asStateFlow()
 
-    /** Claves ya notificadas en esta sesión: cada aviso se notifica una sola vez. */
-    private val notificados = mutableSetOf<String>()
-
     init {
         val usuario = authRepository.usuarioActual
         if (usuario != null) {
@@ -49,7 +49,7 @@ class AvisosViewModel(
             viewModelScope.launch {
                 sincronizar()
                 combine(propios, pendientes) { docs, porValidar ->
-                    Avisos.deDocumentos(docs, LocalDate.now()) + listOfNotNull(Avisos.dePendientes(porValidar.size))
+                    Avisos.calcular(docs, porValidar.size, LocalDate.now())
                 }.collect { _avisos.value = it }
             }
         }
@@ -75,8 +75,8 @@ class AvisosViewModel(
 
     /** Devuelve los avisos que aún no se han notificado y los marca como notificados. */
     fun tomarNuevosParaNotificar(): List<Aviso> {
-        val nuevos = _avisos.value.filter { it.clave !in notificados }
-        notificados += nuevos.map { it.clave }
+        val nuevos = Avisos.sinNotificar(_avisos.value, preferencias.notificados())
+        preferencias.marcarNotificados(nuevos.map { it.clave })
         return nuevos
     }
 }

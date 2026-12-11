@@ -80,4 +80,22 @@ class AvisosTest {
     @Test fun ceroPendientesNoAvisa() = assertNull(Avisos.dePendientes(0))
     @Test fun unPendienteEnSingular() = assertEquals("Hay 1 documento esperando tu revisión.", Avisos.dePendientes(1)?.mensaje)
     @Test fun variosPendientesEnPlural() = assertEquals("Hay 4 documentos esperando tu revisión.", Avisos.dePendientes(4)?.mensaje)
+
+    // Revisión en segundo plano (RevisionAvisosWorker): mismo cálculo que el inicio, sin repetir avisos.
+    @Test fun calcularJuntaDocumentosYPendientes() {
+        val avisos = Avisos.calcular(listOf(doc(1, vence = hoy.minusDays(1))), cantidadPendientes = 2, hoy = hoy)
+        assertEquals(listOf(TipoAviso.VENCIDO, TipoAviso.PENDIENTES), avisos.map { it.tipo })
+    }
+
+    @Test fun noSeRepiteUnAvisoYaNotificado() {
+        val avisos = Avisos.calcular(listOf(doc(1, vence = hoy.plusDays(5)), doc(2, EstadoDocumento.RECHAZADO)), 0, hoy)
+        val nuevos = Avisos.sinNotificar(avisos, yaNotificados = setOf("rechazado-2"))
+        assertEquals(listOf("porvencer-1"), nuevos.map { it.clave })
+    }
+
+    @Test fun alVencerseAvisaDeNuevoConOtraClave() {
+        // Se notificó "por vencer"; cuando el documento vence, el aviso "vencido" es nuevo.
+        val avisos = Avisos.calcular(listOf(doc(1, vence = hoy.minusDays(1))), 0, hoy)
+        assertEquals(listOf("vencido-1"), Avisos.sinNotificar(avisos, setOf("porvencer-1")).map { it.clave })
+    }
 }

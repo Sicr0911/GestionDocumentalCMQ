@@ -56,4 +56,15 @@ class CierreSesionTest {
 
         assertEquals(1, limpiezas)
     }
+
+    @Test
+    fun alIniciarSesionSeGuardaElPerfilParaLosAvisos() = runBlocking<Unit> {
+        var perfilGuardado: Usuario? = null
+        val conAvisos = AuthRepository(api, auditoria, alIniciarSesion = { perfilGuardado = it })
+        whenever(api.login(any())).thenReturn(LoginResponse("token-falso", usuario))
+
+        conAvisos.login(usuario.correo, "Demo1234")
+
+        assertEquals(usuario, perfilGuardado)
+    }
 }

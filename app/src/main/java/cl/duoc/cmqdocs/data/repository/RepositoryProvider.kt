@@ -3,6 +3,7 @@ package cl.duoc.cmqdocs.data.repository
 import android.content.Context
 import cl.duoc.cmqdocs.data.database.AppDatabase
 import cl.duoc.cmqdocs.data.network.RetrofitClient
+import cl.duoc.cmqdocs.notificaciones.PreferenciasAvisos
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -29,11 +30,22 @@ object RepositoryProvider {
     private val carpetaArchivos by lazy { File(appContext.filesDir, "archivos") }
     private val carpetaCapturas by lazy { File(appContext.filesDir, "capturas") }
 
+    /** Perfil mínimo y avisos ya notificados, para la revisión en segundo plano (RevisionAvisosWorker). */
+    val preferenciasAvisos: PreferenciasAvisos by lazy { PreferenciasAvisos(appContext) }
+
     val auditoriaRepository: AuditoriaRepository by lazy {
         AuditoriaRepository(database.auditoriaDao(), backend) { authRepository.encabezadoAutorizacion() }
     }
     val authRepository: AuthRepository by lazy {
-        AuthRepository(api, auditoriaRepository) { if (backend != null) limpiarCopiaLocal() }
+        AuthRepository(
+            api,
+            auditoriaRepository,
+            alIniciarSesion = { preferenciasAvisos.guardarPerfil(it) }
+        ) {
+            // Al cerrar sesión se olvidan el perfil de avisos y las notificaciones ya enviadas.
+            preferenciasAvisos.borrar()
+            if (backend != null) limpiarCopiaLocal()
+        }
     }
     val funcionarioRepository by lazy {
         FuncionarioRepository(api, database.funcionarioDao(), authRepository, auditoriaRepository)

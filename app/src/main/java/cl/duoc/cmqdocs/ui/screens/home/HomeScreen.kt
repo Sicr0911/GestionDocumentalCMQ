@@ -81,7 +81,8 @@ fun HomeScreen(
     // Permiso en tiempo de ejecución (Android 13+). Si se rechaza, los avisos siguen visibles aquí.
     val pedirPermiso = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { concedido ->
         conPermiso = concedido
-        Notificador.mostrar(context, avisosViewModel.tomarNuevosParaNotificar())
+        // Si se rechaza, no se marcan como notificados: se enviarán si más adelante se concede el permiso.
+        if (concedido) Notificador.mostrar(context, avisosViewModel.tomarNuevosParaNotificar())
     }
 
     LaunchedEffect(avisos) {
@@ -89,7 +90,7 @@ fun HomeScreen(
         if (!conPermiso && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !permisoPedido) {
             permisoPedido = true
             pedirPermiso.launch(Manifest.permission.POST_NOTIFICATIONS)
-        } else {
+        } else if (conPermiso) {
             Notificador.mostrar(context, avisosViewModel.tomarNuevosParaNotificar())
         }
     }
