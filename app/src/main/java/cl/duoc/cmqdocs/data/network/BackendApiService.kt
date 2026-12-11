@@ -105,7 +105,7 @@ interface BackendApiService {
     suspend fun getAuditoria(
         @Header("Authorization") token: String,
         @Query("pagina") pagina: Int = 0,
-        @Query("tamano") tamano: Int = 200
+        @Query("tamano") tamano: Int = 50
     ): PaginaAuditoria
 }
 
@@ -128,7 +128,12 @@ data class EdicionDocumentoRequest(val titulo: String, val tipo: TipoDocumento, 
 
 data class RechazoRequest(val motivo: String)
 
-data class PaginaAuditoria(val contenido: List<RegistroAuditoriaRemoto>, val totalElementos: Long)
+data class PaginaAuditoria(
+    val contenido: List<RegistroAuditoriaRemoto>,
+    val pagina: Int = 0,
+    val totalElementos: Long = 0,
+    val totalPaginas: Int = 1
+)
 
 data class RegistroAuditoriaRemoto(
     val id: Long,

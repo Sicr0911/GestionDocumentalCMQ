@@ -47,6 +47,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -521,4 +522,21 @@ fun AvisoDatosFicticios(modifier: Modifier = Modifier) {
         textAlign = TextAlign.Center,
         modifier = modifier.fillMaxWidth()
     )
+}
+
+/**
+ * Deslizar hacia abajo para actualizar desde el servidor. [content] debe poder desplazarse
+ * (por ejemplo un LazyColumn o una Column con verticalScroll) para que el gesto funcione.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ContenedorActualizable(
+    actualizando: Boolean,
+    onActualizar: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) {
+    PullToRefreshBox(isRefreshing = actualizando, onRefresh = onActualizar, modifier = modifier) {
+        content()
+    }
 }

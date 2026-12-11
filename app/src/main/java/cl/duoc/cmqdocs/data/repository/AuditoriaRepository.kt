@@ -11,6 +11,9 @@ import kotlinx.coroutines.flow.map
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
+/** Página del registro del servidor: los registros, si quedan más y el total que hay en el servidor. */
+data class PaginaRegistros(val registros: List<RegistroAcceso>, val hayMas: Boolean, val total: Long)
+
 /**
  * Trazabilidad: cada acción relevante queda guardada en SQLite (registro de este teléfono).
  * Con backend, el perfil TI consulta además el registro del servidor, que reúne todos los dispositivos.
@@ -30,12 +33,25 @@ class AuditoriaRepository(
     fun observarRegistros(): Flow<List<RegistroAcceso>> =
         auditoriaDao.observarTodos().map { lista -> lista.map { it.aModelo() } }
 
-    /** Registro del servidor, del más reciente al más antiguo. */
-    suspend fun obtenerDelServidor(): Result<List<RegistroAcceso>> {
+    /**
+     * Una página del registro del servidor, del más reciente al más antiguo.
+     * Se pide de a [TAMANO_PAGINA] para no descargar miles de registros de una vez.
+     */
+    suspend fun obtenerDelServidor(pagina: Int = 0): Result<PaginaRegistros> {
         val api = backend ?: return Result.failure(IllegalStateException("Sin backend"))
-        return llamarApi { api.getAuditoria(encabezado()) }.map { pagina ->
-            pagina.contenido.map { RegistroAcceso(it.id.toInt(), it.fechaHora, it.usuario, it.accion, it.detalle) }
+        return llamarApi { api.getAuditoria(encabezado(), pagina, TAMANO_PAGINA) }.map { respuesta ->
+            PaginaRegistros(
+                registros = respuesta.contenido.map {
+                    RegistroAcceso(it.id.toInt(), it.fechaHora, it.usuario, it.accion, it.detalle)
+                },
+                hayMas = pagina + 1 < respuesta.totalPaginas,
+                total = respuesta.totalElementos
+            )
         }
+    }
+
+    companion object {
+        const val TAMANO_PAGINA = 50
     }
 
     suspend fun registrar(usuario: String, accion: AccionAuditoria, detalle: String) {

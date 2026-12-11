@@ -16,7 +16,14 @@ import kotlinx.coroutines.flow.asStateFlow
  */
 class AuthRepository(
     private val api: ApiService,
-    private val auditoriaRepository: AuditoriaRepository
+    private val auditoriaRepository: AuditoriaRepository,
+    /** Se ejecuta al iniciar sesión. Guarda el perfil mínimo para los avisos en segundo plano. */
+    private val alIniciarSesion: (Usuario) -> Unit = {},
+    /**
+     * Se ejecuta al cerrar la sesión (también por inactividad). Con backend borra la copia local de
+     * documentos, funcionarios y archivos, para que el siguiente usuario del teléfono no la vea.
+     */
+    private val limpiarDatosLocales: suspend () -> Unit = {}
 ) {
 
     private val _sesion = MutableStateFlow<Sesion?>(null)
@@ -64,6 +71,7 @@ class AuthRepository(
             return Result.failure(error)
         }
         _sesion.value = Sesion(respuesta.token, respuesta.usuario)
+        alIniciarSesion(respuesta.usuario)
         registrarActividad()
         _cierrePorInactividad.value = false
         auditoriaRepository.registrar(respuesta.usuario.nombre, AccionAuditoria.INICIO_SESION, "Ingreso a la app móvil")
@@ -78,5 +86,6 @@ class AuthRepository(
         }
         // La sesión se borra aunque el servidor no responda.
         _sesion.value = null
+        limpiarDatosLocales()
     }
 }

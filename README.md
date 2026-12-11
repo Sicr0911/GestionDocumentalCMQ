@@ -75,7 +75,10 @@ Lo que responde el servidor se guarda en Room y la pantalla, que observa Room co
   completo solo se pide al abrirlo (en el servidor cada consulta de expediente queda auditada).
 - **Sin conexión:** se muestran los datos guardados en Room; cargar, editar, validar o eliminar muestra un error y no
   cambia nada, para que el teléfono nunca quede distinto al servidor.
-- **Auditoría (perfil TI):** muestra el registro del servidor, que incluye todos los dispositivos.
+- **Auditoría (perfil TI):** muestra el registro del servidor, que incluye todos los dispositivos. Se pide por
+  páginas de 50 registros; el botón **Cargar más** trae la siguiente.
+- **Deslizar para actualizar:** en el inicio, el expediente y la bandeja de pendientes, deslizar hacia abajo vuelve
+  a consultar el servidor. Si no responde, aparece el aviso "Sin conexión" y se muestra lo guardado.
 
 Cómo ejecutarlo:
 1. Levantar el backend: abrir `cmqdocs-backend` en IntelliJ y ejecutar **CmqDocsBackend**, o `mvn spring-boot:run`.
@@ -84,6 +87,9 @@ Cómo ejecutarlo:
 3. Opcional, en `local.properties` (no se sube a Git):
    - `cmq.apiUrl=http://192.168.1.20:8080/api/` → teléfono físico en la misma Wi-Fi (IP del PC).
    - `cmq.usarApiFalsa=true` → sin servidor: login y funcionarios simulados (`FakeApiService`) y documentos solo en Room.
+   - Si el puerto 8080 está ocupado (por ejemplo por Docker), levantar el backend en otro puerto
+     (`mvn spring-boot:run -Dspring-boot.run.arguments=--server.port=8081`) y usar
+     `cmq.apiUrl=http://10.0.2.2:8081/api/`.
 
 Android solo permite HTTPS: la tarea `GenerarConfigRed` (`app/build.gradle.kts`) genera `network_security_config.xml`
 permitiendo HTTP solo hacia `10.0.2.2`, `localhost` y el servidor de `cmq.apiUrl`, tanto en debug como en el APK
@@ -97,6 +103,8 @@ muestra ese `mensaje` (por ejemplo "Correo o contraseña incorrectos" o la cuent
 - **Auditoría local:** cada acción también queda en Room/SQLite (registro de este teléfono).
 - **Funcionarios:** vienen de la API y se copian a Room. Sin conexión se muestra lo guardado, con un aviso.
 - **Inicio de sesión:** requiere conexión. El token vive solo en memoria.
+- **Cierre de sesión:** con backend se borran de Room los documentos, los funcionarios y los archivos descargados,
+  para que el siguiente usuario del teléfono no vea datos ajenos. La auditoría local se conserva.
 
 ## Recurso nativo: cámara
 Pide el permiso `CAMERA` en tiempo de ejecución; si se rechaza, explica la consecuencia y ofrece alternativas.
@@ -112,7 +120,10 @@ mediante `FileProvider` (permiso de solo lectura temporal). Cada apertura queda 
 El inicio muestra los avisos del usuario: documentos **rechazados**, **vencidos**, **por vencer** (30 días) y,
 para quien valida, **pendientes de validación**. También se envían como notificación del sistema; en Android 13+
 se pide el permiso `POST_NOTIFICATIONS` en tiempo de ejecución. Con la pantalla bloqueada, el contenido queda oculto.
-Los avisos se calculan al iniciar sesión (no hay revisión en segundo plano).
+**Revisión en segundo plano:** `RevisionAvisosWorker` (WorkManager) revisa los avisos cada 12 horas aunque la app
+esté cerrada, usando la copia guardada en Room (no llama al servidor: el token no se guarda en el teléfono). Así
+avisa, por ejemplo, el día en que un documento vence. Cada aviso se notifica una sola vez. Al iniciar sesión se
+guarda solo el id del funcionario y si valida documentos; al cerrar sesión se borra.
 
 ## Seguridad de la sesión
 - **Cierre por inactividad:** tras 5 minutos sin tocar la pantalla la sesión se cierra, queda en la auditoría y el
@@ -126,7 +137,7 @@ Los avisos se calculan al iniciar sesión (no hay revisión en segundo plano).
 - Los documentos de demostración precargados no tienen archivo real en el teléfono.
 
 ## Pruebas
-Ejecutar con `gradlew testDebugUnitTest` (94 pruebas locales, sin emulador).
+Ejecutar con `gradlew testDebugUnitTest` (104 pruebas locales, sin emulador).
 
 | Clase | Qué prueba |
 |---|---|
@@ -139,14 +150,25 @@ Ejecutar con `gradlew testDebugUnitTest` (94 pruebas locales, sin emulador).
 | `InactividadTest` | Regla de 5 minutos (bordes) y **Mockito** sobre `AuthRepository`: cierre y registro en auditoría |
 | `MensajeErrorTest` | Mensaje que ve el usuario ante un error HTTP del backend (401, 423, 404, cuerpo no JSON) |
 | `DocumentoBackendTest` | **Mockito** sobre el servidor y Room: aprobar guarda la respuesta del servidor; sin red o con 403 Room no cambia; la sincronización no recorre expedientes; conservación del archivo local |
+| `CierreSesionTest` | Al cerrar sesión (también por inactividad o sin red) se borra la copia local; al iniciar se guarda el perfil de avisos |
+| `AuditoriaPaginacionTest` | **Mockito**: la auditoría del servidor se pide de a 50 e indica si quedan más páginas |
+
+**Pruebas de interfaz** (Compose, en el emulador): `gradlew connectedDebugAndroidTest` (8 pruebas).
+
+| Clase | Qué prueba |
+|---|---|
+| `LoginScreenTest` | Errores con campos vacíos y correo mal escrito, mostrar/ocultar contraseña, clave incorrecta e ingreso correcto (API simulada y Room en memoria) |
+| `ComponentesTest` | Aviso sin conexión, estado del documento con texto y botón deshabilitado |
 
 ## Versión release firmada
 1. Crear/seleccionar el keystore **fuera del repositorio** (Build → Generate Signed Bundle / APK → APK → release),
    o crear `keystore.properties` en la raíz con `storeFile`, `storePassword`, `keyAlias` y `keyPassword`.
-2. `gradlew assembleRelease` → `app/build/outputs/apk/release/app-release.apk`.
+2. `gradlew assembleRelease` → `app/build/outputs/apk/release/app-release.apk`. La versión release usa **R8**
+   (`isMinifyEnabled` y `isShrinkResources`): el APK baja de 7,7 MB a 1,6 MB. Las clases que Gson lee por
+   reflexión se conservan en `app/proguard-rules.pro`.
 3. Verificar firma: `apksigner verify --print-certs app-release.apk`.
 4. Instalar: `adb install app-release.apk` (si hay una versión debug instalada, desinstalarla antes: la firma es distinta).
 
 `*.jks`, `*.keystore`, `keystore.properties` y los APK están en `.gitignore`: **no se suben a GitHub**.
-Versión actual: `versionCode 3`, `versionName 1.2` (conectada al backend). La evidencia de la EA3 (v1.1) está en [docs/EVIDENCIA_EA3.md](docs/EVIDENCIA_EA3.md).
+Versión actual: `versionCode 4`, `versionName 1.3` (mejoras finales: avisos en segundo plano, R8, pruebas de interfaz). La evidencia de la EA3 (v1.1) está en [docs/EVIDENCIA_EA3.md](docs/EVIDENCIA_EA3.md).
 

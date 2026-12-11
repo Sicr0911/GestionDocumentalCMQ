@@ -79,8 +79,10 @@ android {
         applicationId = "cl.duoc.cmqdocs"
         minSdk = 26
         targetSdk = 35
-        versionCode = 3
-        versionName = "1.2"
+        versionCode = 4
+        versionName = "1.3"
+        // Pruebas de interfaz (app/src/androidTest): se ejecutan en el emulador.
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         buildConfigField("String", "API_BASE_URL", "\"$apiUrl\"")
         buildConfigField("boolean", "USE_FAKE_API", "$usarApiFalsa")
@@ -112,7 +114,10 @@ android {
             if (keystorePropsFile.exists()) {
                 signingConfig = signingConfigs.getByName("release")
             }
-            isMinifyEnabled = false
+            // R8 quita el codigo y los recursos que no se usan y ofusca el resto (APK mas liviano).
+            // Las clases que lee Gson se conservan en proguard-rules.pro.
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -138,6 +143,8 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.activity.compose)
+    // Orientación de las fotos de la cámara (reemplaza a android.media.ExifInterface, obsoleto)
+    implementation(libs.androidx.exifinterface)
 
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.ui)
@@ -160,9 +167,20 @@ dependencies {
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
+    // WorkManager: revisa los avisos dos veces al día aunque la app esté cerrada.
+    implementation(libs.androidx.work.runtime.ktx)
 
     testImplementation(libs.junit)
     testImplementation(libs.mockito.kotlin)
+
+    // Pruebas de interfaz con Compose (connectedDebugAndroidTest)
+    androidTestImplementation(platform(libs.androidx.compose.bom))
+    androidTestImplementation(libs.androidx.ui.test.junit4)
+    androidTestImplementation(libs.androidx.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+    // Espresso 3.7: la version que trae Compose falla en Android recientes (InputManager.getInstance).
+    androidTestImplementation(libs.androidx.espresso.core)
+    debugImplementation(libs.androidx.ui.test.manifest)
 }
 
 // Al ejecutar las pruebas, la terminal lista cada una (PASSED / FAILED / SKIPPED) y un resumen final.

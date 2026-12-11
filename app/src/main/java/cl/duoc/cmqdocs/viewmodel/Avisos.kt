@@ -53,6 +53,14 @@ object Avisos {
         return rechazados + vencidos + porVencer
     }
 
+    /** Todos los avisos de un usuario. La usan el inicio (AvisosViewModel) y la revisión en segundo plano. */
+    fun calcular(propios: List<Documento>, cantidadPendientes: Int, hoy: LocalDate): List<Aviso> =
+        deDocumentos(propios, hoy) + listOfNotNull(dePendientes(cantidadPendientes))
+
+    /** Avisos que todavía no se han notificado (cada aviso se notifica una sola vez). */
+    fun sinNotificar(avisos: List<Aviso>, yaNotificados: Set<String>): List<Aviso> =
+        avisos.filter { it.clave !in yaNotificados }
+
     /** Aviso para quien valida: cuántos documentos esperan revisión. null si no hay ninguno. */
     fun dePendientes(cantidad: Int): Aviso? = when {
         cantidad <= 0 -> null

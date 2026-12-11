@@ -65,6 +65,10 @@ interface DocumentoDao {
     @Query("SELECT * FROM documentos WHERE id IN (:ids)")
     suspend fun obtenerPorIds(ids: List<Int>): List<DocumentoEntity>
 
+    /** Al cerrar sesión con backend: la copia local no debe quedar para el siguiente usuario. */
+    @Query("DELETE FROM documentos")
+    suspend fun eliminarTodos()
+
     @Query("DELETE FROM documentos WHERE funcionarioId = :funcionarioId")
     suspend fun eliminarDeFuncionario(funcionarioId: Int)
 
