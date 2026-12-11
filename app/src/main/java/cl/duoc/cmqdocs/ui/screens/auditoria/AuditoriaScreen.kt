@@ -25,11 +25,13 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import cl.duoc.cmqdocs.data.model.AccionAuditoria
 import cl.duoc.cmqdocs.data.model.RegistroAcceso
 import cl.duoc.cmqdocs.ui.components.BarraSuperior
+import cl.duoc.cmqdocs.ui.components.BotonPrincipal
 import cl.duoc.cmqdocs.ui.components.Etiqueta
 import cl.duoc.cmqdocs.ui.components.PantallaCarga
 import cl.duoc.cmqdocs.ui.components.PantallaMensaje
 import cl.duoc.cmqdocs.ui.components.ProtegerPantalla
 import cl.duoc.cmqdocs.ui.components.Tarjeta
+import cl.duoc.cmqdocs.ui.components.TextoErrorAnimado
 import cl.duoc.cmqdocs.ui.theme.coloresError
 import cl.duoc.cmqdocs.viewmodel.AuditoriaViewModel
 
@@ -77,6 +79,22 @@ fun AuditoriaScreen(
                     item { Text("Sin registros para mostrar.") }
                 }
                 items(state.visibles, key = { it.id }) { registro -> FilaRegistro(registro) }
+                // Con backend el registro llega por páginas: se pide la siguiente solo si el usuario la quiere ver.
+                if (state.hayMas) {
+                    item {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            state.totalServidor?.let { total ->
+                                Text(
+                                    "Mostrando ${state.registros.size} de $total registros",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            TextoErrorAnimado(state.errorCargarMas)
+                            BotonPrincipal("Cargar más", viewModel::cargarMas, cargando = state.cargandoMas)
+                        }
+                    }
+                }
             }
         }
     }
