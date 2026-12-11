@@ -22,4 +22,8 @@ interface FuncionarioDao {
 
     @Upsert
     suspend fun guardarTodos(funcionarios: List<FuncionarioEntity>)
+
+    /** Al cerrar sesión con backend: la copia local no debe quedar para el siguiente usuario. */
+    @Query("DELETE FROM funcionarios")
+    suspend fun eliminarTodos()
 }

@@ -16,7 +16,12 @@ import kotlinx.coroutines.flow.asStateFlow
  */
 class AuthRepository(
     private val api: ApiService,
-    private val auditoriaRepository: AuditoriaRepository
+    private val auditoriaRepository: AuditoriaRepository,
+    /**
+     * Se ejecuta al cerrar la sesión (también por inactividad). Con backend borra la copia local de
+     * documentos, funcionarios y archivos, para que el siguiente usuario del teléfono no la vea.
+     */
+    private val limpiarDatosLocales: suspend () -> Unit = {}
 ) {
 
     private val _sesion = MutableStateFlow<Sesion?>(null)
@@ -78,5 +83,6 @@ class AuthRepository(
         }
         // La sesión se borra aunque el servidor no responda.
         _sesion.value = null
+        limpiarDatosLocales()
     }
 }

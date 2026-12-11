@@ -3,6 +3,8 @@ package cl.duoc.cmqdocs.data.repository
 import android.content.Context
 import cl.duoc.cmqdocs.data.database.AppDatabase
 import cl.duoc.cmqdocs.data.network.RetrofitClient
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.File
 
 /**
@@ -23,10 +25,16 @@ object RepositoryProvider {
     private val backend by lazy { RetrofitClient.crearBackend() }
     private val database by lazy { AppDatabase.obtener(appContext) }
 
+    /** Carpetas privadas con los adjuntos y las fotos de la cámara. */
+    private val carpetaArchivos by lazy { File(appContext.filesDir, "archivos") }
+    private val carpetaCapturas by lazy { File(appContext.filesDir, "capturas") }
+
     val auditoriaRepository: AuditoriaRepository by lazy {
         AuditoriaRepository(database.auditoriaDao(), backend) { authRepository.encabezadoAutorizacion() }
     }
-    val authRepository: AuthRepository by lazy { AuthRepository(api, auditoriaRepository) }
+    val authRepository: AuthRepository by lazy {
+        AuthRepository(api, auditoriaRepository) { if (backend != null) limpiarCopiaLocal() }
+    }
     val funcionarioRepository by lazy {
         FuncionarioRepository(api, database.funcionarioDao(), authRepository, auditoriaRepository)
     }
@@ -38,7 +46,21 @@ object RepositoryProvider {
             authRepository,
             auditoriaRepository,
             backend,
-            File(appContext.filesDir, "archivos")
+            carpetaArchivos
         )
+    }
+
+    /**
+     * Con backend, Room y los archivos son solo una copia de lo que hay en el servidor: al cerrar sesión
+     * se borran para que el siguiente usuario del teléfono no vea datos personales ajenos.
+     * La auditoría local NO se borra (un registro de auditoría nunca se elimina).
+     * Sin backend no se llama: ahí Room es el almacenamiento principal.
+     */
+    private suspend fun limpiarCopiaLocal() {
+        database.documentoDao().eliminarTodos()
+        database.funcionarioDao().eliminarTodos()
+        withContext(Dispatchers.IO) {
+            listOf(carpetaArchivos, carpetaCapturas).forEach { carpeta -> carpeta.listFiles()?.forEach { it.delete() } }
+        }
     }
 }
