@@ -6,14 +6,18 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import cl.duoc.cmqdocs.ui.components.AvisoSinConexion
 import cl.duoc.cmqdocs.ui.components.BarraSuperior
+import cl.duoc.cmqdocs.ui.components.ContenedorActualizable
 import cl.duoc.cmqdocs.ui.components.PantallaCarga
 import cl.duoc.cmqdocs.ui.components.PantallaMensaje
 import cl.duoc.cmqdocs.ui.components.ProtegerPantalla
@@ -35,16 +39,32 @@ fun PendientesScreen(
         when {
             state.cargando -> PantallaCarga(Modifier.padding(padding))
             error != null -> PantallaMensaje(error, Modifier.padding(padding))
-            state.documentos.isEmpty() -> PantallaMensaje("No hay documentos pendientes.", Modifier.padding(padding))
-            else -> LazyColumn(
+            // Deslizar hacia abajo vuelve a consultar el servidor (también con la lista vacía).
+            else -> ContenedorActualizable(
+                actualizando = state.actualizando,
+                onActualizar = viewModel::actualizar,
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(padding),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                    .padding(padding)
             ) {
-                items(state.documentos, key = { it.id }) { documento ->
-                    TarjetaDocumento(documento, onClick = onVerDocumento, modifier = Modifier.animateItem())
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    if (state.sinConexion) item { AvisoSinConexion() }
+                    if (state.documentos.isEmpty()) {
+                        item {
+                            Text(
+                                "No hay documentos pendientes. Desliza hacia abajo para actualizar.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    items(state.documentos, key = { it.id }) { documento ->
+                        TarjetaDocumento(documento, onClick = onVerDocumento, modifier = Modifier.animateItem())
+                    }
                 }
             }
         }

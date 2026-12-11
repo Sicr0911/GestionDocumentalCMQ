@@ -43,7 +43,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import cl.duoc.cmqdocs.data.model.Usuario
 import cl.duoc.cmqdocs.ui.Notificador
 import cl.duoc.cmqdocs.ui.components.AvisoDatosFicticios
+import cl.duoc.cmqdocs.ui.components.AvisoSinConexion
 import cl.duoc.cmqdocs.ui.components.BarraSuperior
+import cl.duoc.cmqdocs.ui.components.ContenedorActualizable
 import cl.duoc.cmqdocs.ui.components.FlechaDetalle
 import cl.duoc.cmqdocs.ui.components.Iniciales
 import cl.duoc.cmqdocs.ui.components.PantallaCarga
@@ -71,6 +73,8 @@ fun HomeScreen(
 ) {
     val context = LocalContext.current
     val avisos by avisosViewModel.avisos.collectAsStateWithLifecycle()
+    val sinConexion by avisosViewModel.sinConexion.collectAsStateWithLifecycle()
+    val actualizando by avisosViewModel.actualizando.collectAsStateWithLifecycle()
     var permisoPedido by rememberSaveable { mutableStateOf(false) }
     var conPermiso by remember { mutableStateOf(Notificador.tienePermiso(context)) }
 
@@ -96,49 +100,59 @@ fun HomeScreen(
             return@Scaffold
         }
         val rol = usuario.rol
-        Column(
+        // Deslizar hacia abajo vuelve a consultar el servidor (avisos y pendientes).
+        ContenedorActualizable(
+            actualizando = actualizando,
+            onActualizar = avisosViewModel::actualizar,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Iniciales(usuario.nombre)
-                Column {
-                    Text(usuario.nombre, style = MaterialTheme.typography.titleLarge)
-                    Text(
-                        rol.etiqueta,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Iniciales(usuario.nombre)
+                    Column {
+                        Text(usuario.nombre, style = MaterialTheme.typography.titleLarge)
+                        Text(
+                            rol.etiqueta,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
-            }
 
-            if (avisos.isNotEmpty()) {
-                TarjetaAvisos(avisos, conPermiso)
-            }
+                if (sinConexion) AvisoSinConexion()
 
-            TituloSeccion("Menú principal", Modifier.padding(top = 8.dp))
-            usuario.funcionarioId?.let { id ->
-                OpcionMenu(Icons.Filled.Person, "Mi expediente", "Revisa tus documentos y su estado") { onMiExpediente(id) }
+                if (avisos.isNotEmpty()) {
+                    TarjetaAvisos(avisos, conPermiso)
+                }
+
+                TituloSeccion("Menú principal", Modifier.padding(top = 8.dp))
+                usuario.funcionarioId?.let { id ->
+                    OpcionMenu(Icons.Filled.Person, "Mi expediente", "Revisa tus documentos y su estado") { onMiExpediente(id) }
+                }
+                if (rol.puedeVerFuncionarios) {
+                    OpcionMenu(Icons.Filled.Search, "Funcionarios", "Busca un funcionario y abre su expediente", onFuncionarios)
+                }
+                if (rol.puedeCargar) {
+                    OpcionMenu(Icons.Filled.Add, "Cargar documento", "Adjunta un archivo o digitaliza con la cámara", onSubirDocumento)
+                }
+                if (rol.puedeValidar) {
+                    OpcionMenu(Icons.Filled.Done, "Pendientes de validación", "Aprueba o rechaza documentos recibidos", onPendientes)
+                }
+                if (rol.puedeVerAuditoria) {
+                    OpcionMenu(Icons.AutoMirrored.Filled.List, "Auditoría de accesos", "Trazabilidad e intentos de acceso sospechosos", onAuditoria)
+                }
+                OpcionMenu(Icons.Filled.DateRange, "Feriados y plazos", "Feriados de Chile y cálculo de días hábiles", onFeriados)
+                OpcionMenu(Icons.Filled.AccountCircle, "Mi cuenta", "Datos de tu perfil y cierre de sesión", onCuenta)
+                AvisoDatosFicticios(Modifier.padding(top = 8.dp))
             }
-            if (rol.puedeVerFuncionarios) {
-                OpcionMenu(Icons.Filled.Search, "Funcionarios", "Busca un funcionario y abre su expediente", onFuncionarios)
-            }
-            if (rol.puedeCargar) {
-                OpcionMenu(Icons.Filled.Add, "Cargar documento", "Adjunta un archivo o digitaliza con la cámara", onSubirDocumento)
-            }
-            if (rol.puedeValidar) {
-                OpcionMenu(Icons.Filled.Done, "Pendientes de validación", "Aprueba o rechaza documentos recibidos", onPendientes)
-            }
-            if (rol.puedeVerAuditoria) {
-                OpcionMenu(Icons.AutoMirrored.Filled.List, "Auditoría de accesos", "Trazabilidad e intentos de acceso sospechosos", onAuditoria)
-            }
-            OpcionMenu(Icons.Filled.DateRange, "Feriados y plazos", "Feriados de Chile y cálculo de días hábiles", onFeriados)
-            OpcionMenu(Icons.Filled.AccountCircle, "Mi cuenta", "Datos de tu perfil y cierre de sesión", onCuenta)
-            AvisoDatosFicticios(Modifier.padding(top = 8.dp))
         }
     }
 }

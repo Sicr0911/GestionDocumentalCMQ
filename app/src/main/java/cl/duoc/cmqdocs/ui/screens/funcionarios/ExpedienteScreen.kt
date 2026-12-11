@@ -27,6 +27,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import cl.duoc.cmqdocs.data.model.Funcionario
 import cl.duoc.cmqdocs.ui.components.AvisoSinConexion
 import cl.duoc.cmqdocs.ui.components.BarraSuperior
+import cl.duoc.cmqdocs.ui.components.ContenedorActualizable
 import cl.duoc.cmqdocs.ui.components.FilaDato
 import cl.duoc.cmqdocs.ui.components.Iniciales
 import cl.duoc.cmqdocs.ui.components.PantallaCarga
@@ -70,32 +71,39 @@ fun ExpedienteScreen(
             state.cargando -> PantallaCarga(Modifier.padding(padding))
             error != null -> PantallaMensaje(error, Modifier.padding(padding), "Reintentar", viewModel::reintentar)
             funcionario == null -> PantallaMensaje("No se encontró el funcionario", Modifier.padding(padding))
-            else -> LazyColumn(
+            // Deslizar hacia abajo vuelve a pedir los documentos al servidor.
+            else -> ContenedorActualizable(
+                actualizando = state.actualizando,
+                onActualizar = viewModel::actualizar,
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(padding),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                // Espacio inferior para que el botón flotante no tape el último documento.
-                contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 96.dp)
+                    .padding(padding)
             ) {
-                if (state.desdeCache) item { AvisoSinConexion() }
-                item { DatosFuncionario(funcionario) }
-                item {
-                    Column(Modifier.padding(top = 8.dp)) {
-                        TituloSeccion("Documentos (${state.documentos.size})")
-                        Text(
-                            "${state.pendientes} pendientes · ${state.porVencer} por vencer · ${state.vencidos} vencidos",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    // Espacio inferior para que el botón flotante no tape el último documento.
+                    contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 96.dp)
+                ) {
+                    if (state.desdeCache) item { AvisoSinConexion() }
+                    item { DatosFuncionario(funcionario) }
+                    item {
+                        Column(Modifier.padding(top = 8.dp)) {
+                            TituloSeccion("Documentos (${state.documentos.size})")
+                            Text(
+                                "${state.pendientes} pendientes · ${state.porVencer} por vencer · ${state.vencidos} vencidos",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
-                }
-                if (state.documentos.isEmpty()) {
-                    item { Text("Este expediente aún no tiene documentos.") }
-                }
-                items(state.documentos, key = { it.id }) { documento ->
-                    // animateItem: la tarjeta se desliza al agregarse o eliminarse un documento.
-                    TarjetaDocumento(documento, onClick = onVerDocumento, modifier = Modifier.animateItem())
+                    if (state.documentos.isEmpty()) {
+                        item { Text("Este expediente aún no tiene documentos.") }
+                    }
+                    items(state.documentos, key = { it.id }) { documento ->
+                        // animateItem: la tarjeta se desliza al agregarse o eliminarse un documento.
+                        TarjetaDocumento(documento, onClick = onVerDocumento, modifier = Modifier.animateItem())
+                    }
                 }
             }
         }

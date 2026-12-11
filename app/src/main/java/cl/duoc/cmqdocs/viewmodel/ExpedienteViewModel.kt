@@ -9,6 +9,7 @@ import cl.duoc.cmqdocs.data.repository.AuthRepository
 import cl.duoc.cmqdocs.data.repository.DocumentoRepository
 import cl.duoc.cmqdocs.data.repository.FuncionarioRepository
 import cl.duoc.cmqdocs.data.repository.RepositoryProvider
+import cl.duoc.cmqdocs.data.repository.SinConexionException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -21,7 +22,10 @@ data class ExpedienteUiState(
     val funcionario: Funcionario? = null,
     val documentos: List<Documento> = emptyList(),
     val puedeCargar: Boolean = false,
+    /** true si no se pudo llegar al servidor: se muestra lo guardado en Room. */
     val desdeCache: Boolean = false,
+    /** true mientras se actualiza al deslizar hacia abajo. */
+    val actualizando: Boolean = false,
     val error: String? = null
 ) {
     val pendientes: Int get() = documentos.count { it.estado == EstadoDocumento.PENDIENTE }
@@ -53,6 +57,17 @@ class ExpedienteViewModel(
         funcionarioId?.let { abrir(it) }
     }
 
+    /** Deslizar hacia abajo: vuelve a pedir al servidor los documentos del expediente. */
+    fun actualizar() {
+        val id = funcionarioId ?: return
+        if (_uiState.value.actualizando || _uiState.value.funcionario == null) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(actualizando = true) }
+            actualizarDocumentos(id)
+            _uiState.update { it.copy(actualizando = false) }
+        }
+    }
+
     private fun abrir(id: Int) {
         val puedeCargar = authRepository.usuarioActual?.puedeCargarEn(id) == true
         observacion?.cancel()
@@ -65,12 +80,17 @@ class ExpedienteViewModel(
                 return@launch
             }
             _uiState.update { it.copy(funcionario = respuesta.datos, desdeCache = respuesta.desdeCache) }
-            // Con backend trae los documentos del servidor; sin red se muestran los guardados en Room.
-            if (!respuesta.desdeCache) documentoRepository.actualizarDeFuncionario(id)
+            if (!respuesta.desdeCache) actualizarDocumentos(id)
             // Queda observando Room: cualquier cambio en los documentos actualiza la pantalla.
             documentoRepository.observarDeFuncionario(id).collect { lista ->
                 _uiState.update { it.copy(cargando = false, documentos = lista) }
             }
         }
+    }
+
+    /** Con backend trae los documentos del servidor; sin red se siguen mostrando los guardados en Room. */
+    private suspend fun actualizarDocumentos(id: Int) {
+        val resultado = documentoRepository.actualizarDeFuncionario(id)
+        _uiState.update { it.copy(desdeCache = resultado.exceptionOrNull() is SinConexionException) }
     }
 }
