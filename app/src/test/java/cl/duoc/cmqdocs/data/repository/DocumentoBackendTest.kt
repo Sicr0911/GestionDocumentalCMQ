@@ -23,6 +23,7 @@ import org.junit.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argThat
 import org.mockito.kotlin.doAnswer
+import org.mockito.kotlin.doSuspendableAnswer
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
@@ -96,6 +97,36 @@ class DocumentoBackendTest {
         assertTrue(resultado.exceptionOrNull()?.message.orEmpty().startsWith("Sin conexión con el servidor"))
         verify(dao, never()).guardar(any())
         verify(dao, never()).actualizar(any())
+    }
+
+    /** El servidor rechaza el token a mitad de la acción y la sesión se cierra: se informa, la app no se cae. */
+    @Test
+    fun siLaSesionVenceAlSincronizarDevuelveUnError() = runBlocking<Unit> {
+        iniciarSesion(rrhh)
+        whenever(funcionarios.actualizarDesdeRed()).doSuspendableAnswer {
+            auth.cerrarPorRechazo("Bearer $token")
+            Result.failure(Exception("Tu sesión expiró. Inicia sesión nuevamente."))
+        }
+
+        val resultado = repo.sincronizar()
+
+        assertEquals("Tu sesión expiró. Inicia sesión nuevamente.", resultado.exceptionOrNull()?.message)
+        verify(backend, never()).getPendientes(any())
+    }
+
+    @Test
+    fun siLaSesionVenceAlAprobarDevuelveUnError() = runBlocking<Unit> {
+        iniciarSesion(rrhh)
+        whenever(dao.obtenerPorId(4)).thenReturn(pendiente())
+        whenever(funcionarios.buscar(2)).doSuspendableAnswer {
+            auth.cerrarPorRechazo("Bearer $token")
+            luis
+        }
+
+        val resultado = repo.aprobar(4)
+
+        assertTrue(resultado.isFailure)
+        verify(backend, never()).aprobar(any(), any())
     }
 
     @Test
