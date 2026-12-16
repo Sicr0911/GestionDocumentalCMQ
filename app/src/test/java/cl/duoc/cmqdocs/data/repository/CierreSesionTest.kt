@@ -10,6 +10,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -17,6 +18,7 @@ import org.mockito.kotlin.any
 import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import java.io.IOException
@@ -87,6 +89,33 @@ class CierreSesionTest {
         assertTrue(borrado)
         assertTrue(repoLento.cierrePorInactividad.value)
         verify(api).logout(any(), any())
+    }
+
+    @Test
+    fun siElServidorRechazaElTokenSeCierraLaSesionYSeInforma() = runBlocking<Unit> {
+        iniciarSesion()
+
+        repo.cerrarPorRechazo("Bearer token-falso")
+        repo.cerrarPorRechazo("Bearer token-falso") // otra solicitud recibió el mismo 401
+
+        assertNull(repo.usuarioActual)
+        assertTrue(repo.sesionExpirada.value)
+        assertEquals(1, limpiezas)
+        verify(api, never()).logout(any(), any())
+
+        iniciarSesion()
+        assertFalse(repo.sesionExpirada.value)
+    }
+
+    @Test
+    fun elRechazoDeUnaSesionAnteriorNoCierraLaActual() = runBlocking<Unit> {
+        iniciarSesion()
+
+        repo.cerrarPorRechazo("Bearer token-de-otra-sesion")
+
+        assertEquals(usuario, repo.usuarioActual)
+        assertFalse(repo.sesionExpirada.value)
+        assertEquals(0, limpiezas)
     }
 
     @Test

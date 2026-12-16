@@ -2,6 +2,8 @@ package cl.duoc.cmqdocs.data.repository
 
 import cl.duoc.cmqdocs.data.dao.DocumentoDao
 import cl.duoc.cmqdocs.data.database.DocumentoEntity
+import cl.duoc.cmqdocs.data.database.aModelo
+import cl.duoc.cmqdocs.data.model.AccionAuditoria
 import cl.duoc.cmqdocs.data.model.EstadoDocumento
 import cl.duoc.cmqdocs.data.model.Funcionario
 import cl.duoc.cmqdocs.data.model.Rol
@@ -107,6 +109,18 @@ class DocumentoBackendTest {
 
         assertTrue(resultado.exceptionOrNull() is SinPermisoException)
         verify(dao, never()).eliminar(any())
+    }
+
+    @Test
+    fun abrirElArchivoDelTelefonoTambienSeAvisaAlServidor() = runBlocking<Unit> {
+        iniciarSesion(rrhh)
+
+        repo.registrarApertura(pendiente().aModelo())
+
+        verify(auditoria).registrar(
+            rrhh.nombre, AccionAuditoria.APERTURA_ARCHIVO, "\"Anexo de jornada\" (anexo_jornada.pdf)"
+        )
+        verify(backend).registrarApertura("Bearer $token", 4)
     }
 
     @Test

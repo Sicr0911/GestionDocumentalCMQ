@@ -4,7 +4,10 @@ import android.content.Context
 import cl.duoc.cmqdocs.data.database.AppDatabase
 import cl.duoc.cmqdocs.data.network.RetrofitClient
 import cl.duoc.cmqdocs.notificaciones.PreferenciasAvisos
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
@@ -17,8 +20,15 @@ object RepositoryProvider {
 
     private lateinit var appContext: Context
 
+    /** Para tareas que no dependen de una pantalla abierta. */
+    private val alcance = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
     fun init(context: Context) {
         appContext = context.applicationContext
+        // Si el servidor ya no acepta el token, la app vuelve al login (AppNavigation observa la sesión).
+        RetrofitClient.alRechazarToken = { encabezado ->
+            alcance.launch { authRepository.cerrarPorRechazo(encabezado) }
+        }
     }
 
     private val api by lazy { RetrofitClient.crear(appContext) }

@@ -129,7 +129,10 @@ class DocumentoRepository(
         return Result.success(documento)
     }
 
-    /** Trazabilidad de descargas: cada vez que se abre el archivo adjunto queda registrado. */
+    /**
+     * Trazabilidad de descargas: cada vez que se abre el archivo adjunto queda registrado, también en el
+     * servidor. Sin conexión queda solo en la auditoría de este teléfono.
+     */
     suspend fun registrarApertura(documento: Documento) {
         val usuario = authRepository.usuarioActual ?: return
         auditoriaRepository.registrar(
@@ -137,6 +140,9 @@ class DocumentoRepository(
             AccionAuditoria.APERTURA_ARCHIVO,
             "\"${documento.titulo}\" (${documento.nombreArchivo})"
         )
+        backend?.let { api ->
+            llamarApi { api.registrarApertura(authRepository.encabezadoAutorizacion(), documento.id) }
+        }
     }
 
     // ---------- Crear ----------

@@ -42,6 +42,10 @@ class AuthRepository(
     /** true si la última sesión terminó por inactividad; el login lo informa al usuario. */
     val cierrePorInactividad: StateFlow<Boolean> = _cierrePorInactividad.asStateFlow()
 
+    private val _sesionExpirada = MutableStateFlow(false)
+    /** true si la última sesión terminó porque el servidor dejó de aceptar el token; el login lo informa. */
+    val sesionExpirada: StateFlow<Boolean> = _sesionExpirada.asStateFlow()
+
     fun registrarActividad(ahoraMs: Long = System.currentTimeMillis()) {
         ultimaActividadMs = ahoraMs
     }
@@ -76,8 +80,30 @@ class AuthRepository(
         alIniciarSesion(respuesta.usuario)
         registrarActividad()
         _cierrePorInactividad.value = false
+        _sesionExpirada.value = false
         auditoriaRepository.registrar(respuesta.usuario.nombre, AccionAuditoria.INICIO_SESION, "Ingreso a la app móvil")
         return Result.success(respuesta.usuario)
+    }
+
+    /**
+     * El servidor respondió 401 a una solicitud con este [encabezado]: la sesión venció o ya no existe allá.
+     * Se cierra en el teléfono igual que al salir, sin avisar al servidor. Si el rechazo es de una sesión
+     * anterior (por ejemplo, una respuesta que llegó tarde), la sesión actual no se toca.
+     */
+    suspend fun cerrarPorRechazo(encabezado: String) {
+        val rechazada = _sesion.value ?: return
+        if (encabezado != "Bearer ${rechazada.token}") return
+        // compareAndSet: varias solicitudes pueden recibir el 401 a la vez; solo la primera cierra.
+        if (!_sesion.compareAndSet(rechazada, null)) return
+        _sesionExpirada.value = true
+        withContext(NonCancellable) {
+            limpiarDatosLocales()
+            auditoriaRepository.registrar(
+                rechazada.usuario.nombre,
+                AccionAuditoria.CIERRE_SESION,
+                "El servidor ya no reconoce la sesión"
+            )
+        }
     }
 
     /**

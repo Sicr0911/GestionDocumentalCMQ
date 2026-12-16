@@ -28,7 +28,7 @@ class AuditoriaPaginacionTest {
 
     @Test
     fun `la primera pagina avisa que quedan mas y pide 50 registros`() = runBlocking<Unit> {
-        whenever(backend.getAuditoria(any(), eq(0), eq(50)))
+        whenever(backend.getAuditoria(any(), eq(0), eq(50), eq(false)))
             .thenReturn(PaginaAuditoria(registros(1, 50), pagina = 0, totalElementos = 120, totalPaginas = 3))
 
         val pagina = repo.obtenerDelServidor(0).getOrThrow()
@@ -36,18 +36,29 @@ class AuditoriaPaginacionTest {
         assertEquals(50, pagina.registros.size)
         assertTrue(pagina.hayMas)
         assertEquals(120L, pagina.total)
-        verify(backend).getAuditoria("Bearer token-falso", 0, 50)
+        verify(backend).getAuditoria("Bearer token-falso", 0, 50, false)
     }
 
     @Test
     fun `la ultima pagina indica que no hay mas`() = runBlocking<Unit> {
-        whenever(backend.getAuditoria(any(), eq(2), eq(50)))
+        whenever(backend.getAuditoria(any(), eq(2), eq(50), eq(false)))
             .thenReturn(PaginaAuditoria(registros(101, 20), pagina = 2, totalElementos = 120, totalPaginas = 3))
 
         val pagina = repo.obtenerDelServidor(2).getOrThrow()
 
         assertEquals(20, pagina.registros.size)
         assertFalse(pagina.hayMas)
+    }
+
+    @Test
+    fun `los incidentes los filtra el servidor y el total es de todo el registro`() = runBlocking<Unit> {
+        whenever(backend.getAuditoria(any(), eq(0), eq(50), eq(true)))
+            .thenReturn(PaginaAuditoria(registros(1, 50), pagina = 0, totalElementos = 73, totalPaginas = 2))
+
+        val pagina = repo.obtenerDelServidor(soloIncidentes = true).getOrThrow()
+
+        assertEquals(73L, pagina.total)
+        assertTrue(pagina.hayMas)
     }
 
     @Test

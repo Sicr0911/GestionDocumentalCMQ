@@ -71,25 +71,23 @@ fun AuditoriaScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Solo incidentes (${state.totalIncidentes})", style = MaterialTheme.typography.titleSmall)
+                        Text("Solo incidentes (${state.incidentes.total})", style = MaterialTheme.typography.titleSmall)
                         Switch(checked = state.soloIncidentes, onCheckedChange = viewModel::onSoloIncidentesChange)
                     }
                 }
-                if (state.visibles.isEmpty()) {
+                if (state.visible.registros.isEmpty()) {
                     item { Text("Sin registros para mostrar.") }
                 }
-                items(state.visibles, key = { it.id }) { registro -> FilaRegistro(registro) }
+                items(state.visible.registros, key = { it.id }) { registro -> FilaRegistro(registro) }
                 // Con backend el registro llega por páginas: se pide la siguiente solo si el usuario la quiere ver.
-                if (state.hayMas) {
+                if (state.visible.hayMas) {
                     item {
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            state.totalServidor?.let { total ->
-                                Text(
-                                    "Mostrando ${state.registros.size} de $total registros",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
+                            Text(
+                                "Mostrando ${state.visible.registros.size} de ${state.visible.total} registros",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                             TextoErrorAnimado(state.errorCargarMas)
                             BotonPrincipal("Cargar más", viewModel::cargarMas, cargando = state.cargandoMas)
                         }

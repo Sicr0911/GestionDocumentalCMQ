@@ -64,19 +64,23 @@ Los datos vienen del backend [cmqdocs-backend](https://github.com/TomasZamora10/
 | Interfaz Retrofit | Endpoints |
 |---|---|
 | `ApiService` | `POST auth/login`, `POST auth/logout?motivo=`, `GET funcionarios`, `GET funcionarios/{id}` |
-| `BackendApiService` | `GET/POST funcionarios/{id}/documentos` (carga multipart), `GET documentos/pendientes`, `GET/PUT/DELETE documentos/{id}`, `POST documentos/{id}/aprobar`, `POST documentos/{id}/rechazar`, `GET/POST documentos/{id}/archivo`, `GET auditoria` |
+| `BackendApiService` | `GET/POST funcionarios/{id}/documentos` (carga multipart), `GET documentos/pendientes`, `GET/PUT/DELETE documentos/{id}`, `POST documentos/{id}/aprobar`, `POST documentos/{id}/rechazar`, `GET/POST documentos/{id}/archivo`, `POST documentos/{id}/apertura`, `GET auditoria?soloIncidentes=` |
 
 Flujo de un documento: `Pantalla` → `ViewModel` → `DocumentoRepository` → `BackendApiService` (Retrofit) → API.
 Lo que responde el servidor se guarda en Room y la pantalla, que observa Room con `Flow`, se actualiza sola.
 - **Cargar / editar:** se envía el archivo real (multipart). El servidor valida duplicados, tamaño y que el contenido
   corresponda al formato (un `.exe` renombrado a `.pdf` se rechaza).
-- **Abrir:** si el archivo no está en el teléfono, se descarga del servidor a la carpeta privada de la app.
+- **Abrir:** si el archivo no está en el teléfono, se descarga del servidor a la carpeta privada de la app. Cada
+  apertura se avisa al servidor para que quede en su auditoría, aunque se abra la copia ya descargada.
+- **Sesión rechazada:** si el servidor responde 401 a una solicitud con token (sesión vencida o datos reiniciados),
+  `TokenRechazadoInterceptor` cierra la sesión del teléfono, borra la copia local y vuelve al login con un aviso.
 - **Sincronización:** al abrir el inicio y la bandeja se piden el expediente propio y los pendientes; un expediente
   completo solo se pide al abrirlo (en el servidor cada consulta de expediente queda auditada).
 - **Sin conexión:** se muestran los datos guardados en Room; cargar, editar, validar o eliminar muestra un error y no
   cambia nada, para que el teléfono nunca quede distinto al servidor.
 - **Auditoría (perfil TI):** muestra el registro del servidor, que incluye todos los dispositivos. Se pide por
-  páginas de 50 registros; el botón **Cargar más** trae la siguiente.
+  páginas de 50 registros; el botón **Cargar más** trae la siguiente. **Solo incidentes** lo filtra el servidor,
+  por lo que su total considera todo el registro y no solo lo ya cargado.
 - **Deslizar para actualizar:** en el inicio, el expediente y la bandeja de pendientes, deslizar hacia abajo vuelve
   a consultar el servidor. Si no responde, aparece el aviso "Sin conexión" y se muestra lo guardado.
 
@@ -135,10 +139,11 @@ guarda solo el id del funcionario y si valida documentos; al cerrar sesión se b
 ## Limitaciones conocidas del MVP
 - La base local no está cifrada; en producción debería cifrarse (por ejemplo, con SQLCipher).
 - Los documentos no se sincronizan con SharePoint: esa integración es la siguiente etapa.
-- Los documentos de demostración precargados no tienen archivo real en el teléfono.
+- Sin backend (`cmq.usarApiFalsa=true`) los documentos de demostración no tienen archivo. Con backend sí: los
+  genera el servidor (contenido ficticio).
 
 ## Pruebas
-Ejecutar con `gradlew testDebugUnitTest` (106 pruebas locales, sin emulador).
+Ejecutar con `gradlew testDebugUnitTest` (114 pruebas locales, sin emulador).
 
 | Clase | Qué prueba |
 |---|---|
@@ -151,8 +156,10 @@ Ejecutar con `gradlew testDebugUnitTest` (106 pruebas locales, sin emulador).
 | `InactividadTest` | Regla de 5 minutos (bordes) y **Mockito** sobre `AuthRepository`: cierre y registro en auditoría |
 | `MensajeErrorTest` | Mensaje que ve el usuario ante un error HTTP del backend (401, 423, 404, cuerpo no JSON) |
 | `DocumentoBackendTest` | **Mockito** sobre el servidor y Room: aprobar guarda la respuesta del servidor; sin red o con 403 Room no cambia; la sincronización no recorre expedientes; conservación del archivo local |
-| `CierreSesionTest` | Al cerrar sesión (también por inactividad o sin red) se borra la copia local, antes de avisar al servidor y aunque se salga de la app; al iniciar se guarda el perfil de avisos |
-| `AuditoriaPaginacionTest` | **Mockito**: la auditoría del servidor se pide de a 50 e indica si quedan más páginas |
+| `CierreSesionTest` | Al cerrar sesión (también por inactividad o sin red) se borra la copia local, antes de avisar al servidor y aunque se salga de la app; si el servidor rechaza el token se cierra e informa; al iniciar se guarda el perfil de avisos |
+| `TokenRechazadoInterceptorTest` | Solo un 401 a una solicitud con token cierra la sesión (no el login con clave incorrecta ni un 403) |
+| `AuditoriaPaginacionTest` | **Mockito**: la auditoría del servidor se pide de a 50, indica si quedan más páginas y filtra los incidentes |
+| `ListaRegistrosTest` | "Cargar más" agrega la página siguiente sin repetir registros |
 
 **Pruebas de interfaz** (Compose, en el emulador): `gradlew connectedDebugAndroidTest` (8 pruebas).
 

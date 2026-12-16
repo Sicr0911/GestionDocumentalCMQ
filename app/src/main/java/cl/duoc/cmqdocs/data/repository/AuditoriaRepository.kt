@@ -36,10 +36,11 @@ class AuditoriaRepository(
     /**
      * Una página del registro del servidor, del más reciente al más antiguo.
      * Se pide de a [TAMANO_PAGINA] para no descargar miles de registros de una vez.
+     * [soloIncidentes]: el filtro lo aplica el servidor, así el total considera todo el registro.
      */
-    suspend fun obtenerDelServidor(pagina: Int = 0): Result<PaginaRegistros> {
+    suspend fun obtenerDelServidor(pagina: Int = 0, soloIncidentes: Boolean = false): Result<PaginaRegistros> {
         val api = backend ?: return Result.failure(IllegalStateException("Sin backend"))
-        return llamarApi { api.getAuditoria(encabezado(), pagina, TAMANO_PAGINA) }.map { respuesta ->
+        return llamarApi { api.getAuditoria(encabezado(), pagina, TAMANO_PAGINA, soloIncidentes) }.map { respuesta ->
             PaginaRegistros(
                 registros = respuesta.contenido.map {
                     RegistroAcceso(it.id.toInt(), it.fechaHora, it.usuario, it.accion, it.detalle)

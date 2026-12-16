@@ -30,6 +30,9 @@ class LoginViewModel(
     /** true si se llegó al login porque la sesión anterior se cerró por inactividad. */
     val cierrePorInactividad: StateFlow<Boolean> = authRepository.cierrePorInactividad
 
+    /** true si se llegó al login porque el servidor dejó de aceptar la sesión. */
+    val sesionExpirada: StateFlow<Boolean> = authRepository.sesionExpirada
+
     fun onCorreoChange(valor: String) {
         _uiState.update { it.copy(correo = valor, errorCorreo = null, errorGeneral = null) }
     }

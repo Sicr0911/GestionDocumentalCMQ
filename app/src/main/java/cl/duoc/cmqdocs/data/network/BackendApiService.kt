@@ -80,6 +80,13 @@ interface BackendApiService {
         @Path("id") id: Int
     ): ResponseBody
 
+    /** Avisa que se abrió la copia ya descargada, para que quede en la auditoría del servidor. */
+    @POST("documentos/{id}/apertura")
+    suspend fun registrarApertura(
+        @Header("Authorization") token: String,
+        @Path("id") id: Int
+    ): Response<Unit>
+
     @POST("documentos/{id}/aprobar")
     suspend fun aprobar(
         @Header("Authorization") token: String,
@@ -101,11 +108,13 @@ interface BackendApiService {
 
     // ---------- Auditoría (solo perfil TI) ----------
 
+    /** [soloIncidentes] deja solo los intentos fallidos y los accesos denegados. */
     @GET("auditoria")
     suspend fun getAuditoria(
         @Header("Authorization") token: String,
         @Query("pagina") pagina: Int = 0,
-        @Query("tamano") tamano: Int = 50
+        @Query("tamano") tamano: Int = 50,
+        @Query("soloIncidentes") soloIncidentes: Boolean = false
     ): PaginaAuditoria
 }
 
