@@ -34,6 +34,7 @@ import cl.duoc.cmqdocs.ui.components.BarraSuperior
 import cl.duoc.cmqdocs.ui.components.BotonPrincipal
 import cl.duoc.cmqdocs.ui.components.BotonSecundario
 import cl.duoc.cmqdocs.ui.components.ImagenDocumento
+import cl.duoc.cmqdocs.ui.components.ProtegerPantalla
 import cl.duoc.cmqdocs.ui.components.Tarjeta
 import cl.duoc.cmqdocs.ui.components.TextoErrorAnimado
 import java.io.File
@@ -51,6 +52,8 @@ fun ScannerScreen(
     onVolver: () -> Unit
 ) {
     val context = LocalContext.current
+    // Datos personales: sin capturas de pantalla ni vista previa en apps recientes.
+    ProtegerPantalla()
     // rememberSaveable: la cámara es otra app; Android podría recrear esta pantalla mientras está abierta.
     var rutaEnCurso by rememberSaveable { mutableStateOf<String?>(null) }
     var rutaCaptura by rememberSaveable { mutableStateOf<String?>(null) }

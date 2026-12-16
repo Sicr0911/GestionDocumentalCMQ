@@ -127,8 +127,9 @@ guarda solo el id del funcionario y si valida documentos; al cerrar sesión se b
 
 ## Seguridad de la sesión
 - **Cierre por inactividad:** tras 5 minutos sin tocar la pantalla la sesión se cierra, queda en la auditoría y el
-  login explica el motivo.
-- **Sin capturas de pantalla** (`FLAG_SECURE`) en funcionarios, expediente, documento, pendientes y auditoría.
+  login explica el motivo. La sesión y la copia local se borran antes de avisar al servidor.
+- **Sin capturas de pantalla** (`FLAG_SECURE`) en funcionarios, expediente, documento, carga y digitalización,
+  pendientes y auditoría. Se mantiene al navegar entre ellas.
 - Bloqueo tras 5 intentos fallidos y token solo en memoria.
 
 ## Limitaciones conocidas del MVP
@@ -137,7 +138,7 @@ guarda solo el id del funcionario y si valida documentos; al cerrar sesión se b
 - Los documentos de demostración precargados no tienen archivo real en el teléfono.
 
 ## Pruebas
-Ejecutar con `gradlew testDebugUnitTest` (104 pruebas locales, sin emulador).
+Ejecutar con `gradlew testDebugUnitTest` (106 pruebas locales, sin emulador).
 
 | Clase | Qué prueba |
 |---|---|
@@ -150,7 +151,7 @@ Ejecutar con `gradlew testDebugUnitTest` (104 pruebas locales, sin emulador).
 | `InactividadTest` | Regla de 5 minutos (bordes) y **Mockito** sobre `AuthRepository`: cierre y registro en auditoría |
 | `MensajeErrorTest` | Mensaje que ve el usuario ante un error HTTP del backend (401, 423, 404, cuerpo no JSON) |
 | `DocumentoBackendTest` | **Mockito** sobre el servidor y Room: aprobar guarda la respuesta del servidor; sin red o con 403 Room no cambia; la sincronización no recorre expedientes; conservación del archivo local |
-| `CierreSesionTest` | Al cerrar sesión (también por inactividad o sin red) se borra la copia local; al iniciar se guarda el perfil de avisos |
+| `CierreSesionTest` | Al cerrar sesión (también por inactividad o sin red) se borra la copia local, antes de avisar al servidor y aunque se salga de la app; al iniciar se guarda el perfil de avisos |
 | `AuditoriaPaginacionTest` | **Mockito**: la auditoría del servidor se pide de a 50 e indica si quedan más páginas |
 
 **Pruebas de interfaz** (Compose, en el emulador): `gradlew connectedDebugAndroidTest` (8 pruebas).

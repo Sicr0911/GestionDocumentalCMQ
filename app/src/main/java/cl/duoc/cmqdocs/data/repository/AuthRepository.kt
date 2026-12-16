@@ -6,9 +6,11 @@ import cl.duoc.cmqdocs.data.model.Usuario
 import cl.duoc.cmqdocs.data.network.ApiException
 import cl.duoc.cmqdocs.data.network.ApiService
 import cl.duoc.cmqdocs.data.network.LoginRequest
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.withContext
 
 /**
  * Maneja la autenticación y guarda la sesión activa.
@@ -48,8 +50,8 @@ class AuthRepository(
     suspend fun cerrarSiInactivo(ahoraMs: Long = System.currentTimeMillis()): Boolean {
         if (_sesion.value == null) return false
         if (!ReglaInactividad.expirada(ultimaActividadMs, ahoraMs)) return false
-        logout("Cierre automático por inactividad (5 min)")
         _cierrePorInactividad.value = true
+        logout("Cierre automático por inactividad (5 min)")
         return true
     }
 
@@ -78,14 +80,19 @@ class AuthRepository(
         return Result.success(respuesta.usuario)
     }
 
+    /**
+     * Primero se cierra en el teléfono y al final se avisa al servidor: si este demora en responder,
+     * los expedientes no quedan a la vista. NonCancellable: salir de la app no deja el cierre a medias.
+     */
     suspend fun logout(detalle: String = "Cierre de sesión") {
-        val usuario = usuarioActual
-        if (usuario != null) {
-            auditoriaRepository.registrar(usuario.nombre, AccionAuditoria.CIERRE_SESION, detalle)
-            llamarApi { api.logout(encabezadoAutorizacion(), detalle) }
-        }
-        // La sesión se borra aunque el servidor no responda.
+        val anterior = _sesion.value
         _sesion.value = null
-        limpiarDatosLocales()
+        withContext(NonCancellable) {
+            limpiarDatosLocales()
+            if (anterior != null) {
+                auditoriaRepository.registrar(anterior.usuario.nombre, AccionAuditoria.CIERRE_SESION, detalle)
+                llamarApi { api.logout("Bearer ${anterior.token}", detalle) }
+            }
+        }
     }
 }

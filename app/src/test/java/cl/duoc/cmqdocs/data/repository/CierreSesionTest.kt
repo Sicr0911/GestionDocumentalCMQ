@@ -4,13 +4,20 @@ import cl.duoc.cmqdocs.data.model.Rol
 import cl.duoc.cmqdocs.data.model.Usuario
 import cl.duoc.cmqdocs.data.network.ApiService
 import cl.duoc.cmqdocs.data.network.LoginResponse
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doAnswer
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import java.io.IOException
 
@@ -45,6 +52,41 @@ class CierreSesionTest {
         repo.logout()
 
         assertEquals(1, limpiezas)
+    }
+
+    @Test
+    fun alAvisarAlServidorLaSesionYaEstaCerrada() = runBlocking<Unit> {
+        iniciarSesion()
+        var cerradaAntesDeAvisar = false
+        whenever(api.logout(any(), any())).doAnswer {
+            cerradaAntesDeAvisar = repo.usuarioActual == null && limpiezas == 1
+            throw IOException("el servidor no respondió a tiempo")
+        }
+
+        repo.logout()
+
+        assertTrue(cerradaAntesDeAvisar)
+        verify(api).logout(eq("Bearer token-falso"), any())
+    }
+
+    @Test
+    fun salirDeLaAppNoDejaElCierreAMedias() = runBlocking<Unit> {
+        var borrado = false
+        val repoLento = AuthRepository(api, auditoria) {
+            yield() // punto donde una cancelación interrumpiría el borrado
+            borrado = true
+        }
+        whenever(api.login(any())).thenReturn(LoginResponse("token-falso", usuario))
+        repoLento.login(usuario.correo, "Demo1234")
+        repoLento.registrarActividad(ahoraMs = 0)
+
+        val cierre = launch(start = CoroutineStart.UNDISPATCHED) { repoLento.cerrarSiInactivo(ahoraMs = 5 * 60_000L) }
+        cierre.cancelAndJoin()
+
+        assertNull(repoLento.usuarioActual)
+        assertTrue(borrado)
+        assertTrue(repoLento.cierrePorInactividad.value)
+        verify(api).logout(any(), any())
     }
 
     @Test

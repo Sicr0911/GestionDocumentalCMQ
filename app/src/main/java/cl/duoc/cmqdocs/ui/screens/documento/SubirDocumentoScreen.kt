@@ -33,6 +33,7 @@ import cl.duoc.cmqdocs.ui.components.BotonSecundario
 import cl.duoc.cmqdocs.ui.components.CampoFormulario
 import cl.duoc.cmqdocs.ui.components.ImagenDocumento
 import cl.duoc.cmqdocs.ui.components.PantallaMensaje
+import cl.duoc.cmqdocs.ui.components.ProtegerPantalla
 import cl.duoc.cmqdocs.ui.components.SelectorOpciones
 import cl.duoc.cmqdocs.ui.components.TextoErrorAnimado
 import cl.duoc.cmqdocs.ui.components.TituloSeccion
@@ -54,6 +55,8 @@ fun SubirDocumentoScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    // Datos personales: sin capturas de pantalla ni vista previa en apps recientes.
+    ProtegerPantalla()
 
     LaunchedEffect(Unit) { viewModel.iniciar(funcionarioIdInicial, documentoIdEditar) }
 
