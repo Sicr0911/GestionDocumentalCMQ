@@ -38,6 +38,7 @@ import cl.duoc.cmqdocs.ui.components.PantallaCarga
 import cl.duoc.cmqdocs.ui.components.PantallaMensaje
 import cl.duoc.cmqdocs.ui.components.ProtegerPantalla
 import cl.duoc.cmqdocs.ui.components.Tarjeta
+import cl.duoc.cmqdocs.ui.components.TextoErrorAnimado
 import cl.duoc.cmqdocs.ui.components.TituloSeccion
 import cl.duoc.cmqdocs.viewmodel.DocumentoViewModel
 import cl.duoc.cmqdocs.viewmodel.TiposArchivo
@@ -160,14 +161,17 @@ fun DocumentoDetalleScreen(
             onDismissRequest = viewModel::cerrarRechazo,
             title = { Text("Rechazar documento") },
             text = {
-                CampoFormulario(
-                    valor = state.motivoRechazo,
-                    etiqueta = "Motivo del rechazo",
-                    error = state.errorMotivo,
-                    onValorChange = viewModel::onMotivoChange,
-                    ayuda = "El funcionario verá este motivo",
-                    singleLine = false
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    CampoFormulario(
+                        valor = state.motivoRechazo,
+                        etiqueta = "Motivo del rechazo",
+                        error = state.errorMotivo,
+                        onValorChange = viewModel::onMotivoChange,
+                        ayuda = "El funcionario verá este motivo",
+                        singleLine = false
+                    )
+                    TextoErrorAnimado(state.errorRechazo)
+                }
             },
             confirmButton = {
                 TextButton(

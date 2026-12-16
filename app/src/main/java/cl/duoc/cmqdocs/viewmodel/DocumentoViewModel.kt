@@ -23,6 +23,8 @@ data class DocumentoUiState(
     val mostrandoRechazo: Boolean = false,
     val motivoRechazo: String = "",
     val errorMotivo: String? = null,
+    /** El rechazo falló (sin red, sin permiso): se muestra dentro del diálogo, que sigue abierto. */
+    val errorRechazo: String? = null,
     val confirmandoEliminar: Boolean = false,
     val procesando: Boolean = false,
     val eliminado: Boolean = false,
@@ -96,7 +98,7 @@ class DocumentoViewModel(
     }
 
     fun abrirRechazo() {
-        _uiState.update { it.copy(mostrandoRechazo = true, motivoRechazo = "", errorMotivo = null) }
+        _uiState.update { it.copy(mostrandoRechazo = true, motivoRechazo = "", errorMotivo = null, errorRechazo = null) }
     }
 
     fun cerrarRechazo() {
@@ -104,7 +106,7 @@ class DocumentoViewModel(
     }
 
     fun onMotivoChange(valor: String) {
-        _uiState.update { it.copy(motivoRechazo = valor, errorMotivo = null) }
+        _uiState.update { it.copy(motivoRechazo = valor, errorMotivo = null, errorRechazo = null) }
     }
 
     fun confirmarRechazo() {
@@ -117,13 +119,20 @@ class DocumentoViewModel(
             return
         }
         viewModelScope.launch {
-            _uiState.update { it.copy(procesando = true) }
+            _uiState.update { it.copy(procesando = true, errorRechazo = null) }
             documentoRepository.rechazar(id, estado.motivoRechazo.trim())
                 .onSuccess {
                     _uiState.update { it.copy(mostrandoRechazo = false) }
                     mostrarMensaje("Documento rechazado")
                 }
-                .onFailure { e -> mostrarMensaje(e.message, esError = true) }
+                .onFailure { e ->
+                    if (_uiState.value.mostrandoRechazo) {
+                        _uiState.update { it.copy(errorRechazo = e.message) }
+                    } else {
+                        // El diálogo se cerró mientras se esperaba la respuesta.
+                        mostrarMensaje(e.message, esError = true)
+                    }
+                }
             _uiState.update { it.copy(procesando = false) }
         }
     }
