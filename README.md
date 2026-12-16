@@ -143,7 +143,7 @@ guarda solo el id del funcionario y si valida documentos; al cerrar sesión se b
   genera el servidor (contenido ficticio).
 
 ## Pruebas
-Ejecutar con `gradlew testDebugUnitTest` (114 pruebas locales, sin emulador).
+Ejecutar con `gradlew testDebugUnitTest` (116 pruebas locales, sin emulador).
 
 | Clase | Qué prueba |
 |---|---|
@@ -155,7 +155,7 @@ Ejecutar con `gradlew testDebugUnitTest` (114 pruebas locales, sin emulador).
 | `TiposArchivoTest` | Tipo MIME, vista previa y tamaño máximo (borde exacto de 10 MB) |
 | `InactividadTest` | Regla de 5 minutos (bordes) y **Mockito** sobre `AuthRepository`: cierre y registro en auditoría |
 | `MensajeErrorTest` | Mensaje que ve el usuario ante un error HTTP del backend (401, 423, 404, cuerpo no JSON) |
-| `DocumentoBackendTest` | **Mockito** sobre el servidor y Room: aprobar guarda la respuesta del servidor; sin red o con 403 Room no cambia; la sincronización no recorre expedientes; conservación del archivo local |
+| `DocumentoBackendTest` | **Mockito** sobre el servidor y Room: aprobar guarda la respuesta del servidor; sin red o con 403 Room no cambia; la sincronización no recorre expedientes; conservación del archivo local; si la sesión vence a mitad de una acción se informa el error |
 | `CierreSesionTest` | Al cerrar sesión (también por inactividad o sin red) se borra la copia local, antes de avisar al servidor y aunque se salga de la app; si el servidor rechaza el token se cierra e informa; al iniciar se guarda el perfil de avisos |
 | `TokenRechazadoInterceptorTest` | Solo un 401 a una solicitud con token cierra la sesión (no el login con clave incorrecta ni un 403) |
 | `AuditoriaPaginacionTest` | **Mockito**: la auditoría del servidor se pide de a 50, indica si quedan más páginas y filtra los incidentes |

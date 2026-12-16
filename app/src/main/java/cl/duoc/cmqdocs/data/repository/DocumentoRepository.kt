@@ -80,8 +80,9 @@ class DocumentoRepository(
             actualizarDeFuncionario(propio).onFailure { return Result.failure(it) }
         }
         if (usuario.rol.puedeValidar) {
-            val token = authRepository.encabezadoAutorizacion()
-            val pendientes = llamarApi { api.getPendientes(token) }.getOrElse { return Result.failure(it) }
+            // El token se pide dentro de llamarApi: si la sesión venció recién, es un error y no una caída.
+            val pendientes = llamarApi { api.getPendientes(authRepository.encabezadoAutorizacion()) }
+                .getOrElse { return Result.failure(it) }
             documentoDao.reemplazarPendientes(aEntidades(pendientes))
         }
         return Result.success(Unit)
@@ -212,13 +213,13 @@ class DocumentoRepository(
         if (!usuario.puedeGestionar(actual)) return denegar(usuario, "Edición de documento #$id")
 
         if (backend != null) {
-            val token = authRepository.encabezadoAutorizacion()
             val archivoNuevo = if (rutaImagen != actual.rutaImagen) {
                 archivoLocal(rutaImagen) ?: return Result.failure(errorSinArchivo())
             } else {
                 null
             }
             return llamarApi {
+                val token = authRepository.encabezadoAutorizacion()
                 val editado = backend.editarDocumento(token, id, EdicionDocumentoRequest(titulo, tipo, fechaVencimiento))
                 // Si se cambió el adjunto, se envía también el archivo nuevo.
                 archivoNuevo?.let { backend.reemplazarArchivo(token, id, parteArchivo(it, nombreArchivo)) } ?: editado
@@ -270,8 +271,8 @@ class DocumentoRepository(
         }
 
         if (backend != null) {
-            val token = authRepository.encabezadoAutorizacion()
             return llamarApi {
+                val token = authRepository.encabezadoAutorizacion()
                 if (estado == EstadoDocumento.APROBADO) {
                     backend.aprobar(token, id)
                 } else {
