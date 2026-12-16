@@ -71,11 +71,14 @@ fun LoginScreen(
             modifier = Modifier.padding(bottom = 16.dp)
         )
         val porInactividad by viewModel.cierrePorInactividad.collectAsStateWithLifecycle()
+        val sesionExpirada by viewModel.sesionExpirada.collectAsStateWithLifecycle()
         if (porInactividad) {
             MensajeAnimado(
                 "Tu sesión se cerró tras 5 minutos sin uso, para proteger los datos. Ingresa nuevamente.",
                 esError = true
             )
+        } else if (sesionExpirada) {
+            MensajeAnimado("Tu sesión expiró. Ingresa nuevamente.", esError = true)
         }
 
         CampoFormulario(

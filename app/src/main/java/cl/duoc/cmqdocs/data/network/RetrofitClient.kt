@@ -21,7 +21,12 @@ object RetrofitClient {
         }
     }
 
+    /** Qué hacer si el backend rechaza el token de la sesión. Lo asigna RepositoryProvider. */
+    @Volatile
+    var alRechazarToken: (encabezado: String) -> Unit = {}
+
     private val okHttpClient = OkHttpClient.Builder()
+        .addInterceptor(TokenRechazadoInterceptor { alRechazarToken(it) })
         .addInterceptor(logging)
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(30, TimeUnit.SECONDS)
